@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🍴 Family Dinner Menu</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+    body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:#f7f3ed;color:#1e293b}
+    input,button,select,textarea{font-family:inherit}
+    ::-webkit-scrollbar{width:6px;height:6px}
+    ::-webkit-scrollbar-track{background:#f1f5f9}
+    ::-webkit-scrollbar-thumb{background:#c4c4c4;border-radius:3px}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+/* ══════════════════════════════════════════════════════════════════════════
+   DEFAULT DATA
+══════════════════════════════════════════════════════════════════════════ */
+
+const DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const DAY_EMOJI = {Monday:"🌙",Tuesday:"🔥",Wednesday:"🌿",Thursday:"🍕",Friday:"⭐",Saturday:"🥡",Sunday:"☀️"};
+
+const DEFAULT_CHEFS = {
+  Monday:    { name:"Zara",                sub:"" },
+  Tuesday:   { name:"Ataya",               sub:"" },
+  Wednesday: { name:"Fend for Yourself",   sub:"Solo Night" },
+  Thursday:  { name:"D'Aydra",             sub:"Mommy" },
+  Friday:    { name:"Zanniah",             sub:"w/ Support" },
+  Saturday:  { name:"Family Takeout Night",sub:"Every Saturday 🥡" },
+  Sunday:    { name:"Idris",               sub:"Daddy" },
+};
+const DEFAULT_INV = {
+  Protein:   ["Black Beans (1 can)","Jackfruit (3 cans)","Chickpeas (3 cans)","Baked Beans Large (1 can)","Refried Beans (1 can)","Chili Beans (1 can)","Chicken Nuggets","Frozen Egg Rolls","Frozen Dumplings","Frozen Breakfast Sandwiches","Uncrustables"],
+  Vegetable: ["Carrots","Frozen Broccoli","Diced Tomatoes (2 cans)"],
+  Starch:    ["Rice","Pasta","Tater Tots","Frozen GF Pizza","GF Flour","All-Purpose Flour"],
+  Other:     ["Unsalted Butter","Soy Sauce","Heavy Cream","Mayo (3 bottles)"],
+};
+const DEFAULT_GROCERY = ["Soy Milk","Chicken Breast","Salmon","Pinto Beans","Shredded Cheese","Bagels","GF Bread","Eggs"].map((name,i)=>({id:i+1,name,checked:false}));
+const DEFAULT_FAMILY  = ["D'Aydra","Idris","Ataya","Zara","Zanniah","Member 6","Member 7"];
+const DEFAULT_SUBS = [
+  {id:1, name:"Baked Salmon · Rice · Roasted Broccoli",           tags:["GF","Pescatarian","Healthy"]},
+  {id:2, name:"Chickpea Curry · Basmati Rice",                    tags:["GF","Vegan","Healthy"]},
+  {id:3, name:"Lemon Herb Baked Chicken Thighs · Rice",           tags:["GF","Healthy"]},
+  {id:4, name:"Shrimp Stir Fry · Rice · Veggies",                 tags:["GF","Pescatarian"]},
+  {id:5, name:"Jackfruit Tacos (GF tortillas) · Rice & Beans",    tags:["GF","Vegan"]},
+  {id:6, name:"Teriyaki Salmon Bowl · Fried Rice",                tags:["GF","Pescatarian"]},
+  {id:7, name:"Chicken & Veggie Soup",                            tags:["GF","Healthy"]},
+  {id:8, name:"Sausage Fried Rice · Egg · Vegetables",            tags:["GF","Easy"]},
+  {id:9, name:"GF Pasta Primavera",                               tags:["GF","Vegetarian","Healthy"]},
+  {id:10,name:"Stuffed Bell Peppers · Chickpeas & Rice",          tags:["GF","Healthy"]},
+  {id:11,name:"Tuna Casserole (GF pasta + cream sauce)",          tags:["GF","Pescatarian"]},
+  {id:12,name:"Three Bean Chili · Brown Rice",                    tags:["GF","Vegan","Healthy"]},
+  {id:13,name:"Teriyaki Chicken Bowl · Broccoli",                 tags:["GF","Healthy"]},
+  {id:14,name:"Breakfast for Dinner · Eggs, Bacon & Tater Tots",  tags:["GF","Easy"]},
+  {id:15,name:"Fish Tacos (GF) · Cabbage Slaw",                   tags:["GF","Pescatarian"]},
+  {id:16,name:"Coconut Curry Shrimp · Jasmine Rice",              tags:["GF","Pescatarian","Healthy"]},
+  {id:17,name:"Chicken Stir Fry · Veggies · Rice",                tags:["GF","Healthy"]},
+  {id:18,name:"Black Bean Burrito Bowl (GF)",                     tags:["GF","Vegan","Healthy"]},
+  {id:19,name:"Baked Cod · Roasted Vegetables · Rice",            tags:["GF","Pescatarian"]},
+  {id:20,name:"Chicken Sausage & Veggie Skillet · Rice",          tags:["GF","Healthy"]},
+];
+
+const DEFAULT_DATA = {
+  chefs: DEFAULT_CHEFS, meals: Object.fromEntries(DAYS.map(d=>[d,""])),
+  ratings: {}, inventory: DEFAULT_INV, grocery: DEFAULT_GROCERY,
+  family: DEFAULT_FAMILY, suggestions: DEFAULT_SUBS,
+  lastMenuReset: null, lastGrocReset: null,
+};
+
+const TAG_STYLE = {
+  GF:{bg:"#dcfce7",c:"#166534"}, Pescatarian:{bg:"#dbeafe",c:"#1e40af"},
+  Vegan:{bg:"#f3e8ff",c:"#6b21a8"}, Vegetarian:{bg:"#fef9c3",c:"#854d0e"},
+  Healthy:{bg:"#d1fae5",c:"#065f46"}, Easy:{bg:"#fef3c7",c:"#92400e"},
+};
+const CAT_EMOJI = {Protein:"🥩",Vegetable:"🥦",Starch:"🌾",Other:"🧂"};
+const TH = { bg:"#f7f3ed", card:"#fff", green:"#2c5530", green2:"#3d7043", gold:"#e8b84b", text:"#1e293b", muted:"#64748b", border:"#e2e8f0", shadow:"0 2px 12px rgba(0,0,0,0.08)", red:"#dc2626" };
+
+/* ══════════════════════════════════════════════════════════════════════════
+   CLOUD SYNC — JSONbin.io helpers
+══════════════════════════════════════════════════════════════════════════ */
+
+const JBIN = {
+  base: "https://api.jsonbin.io/v3/b",
+
+  async create(apiKey, data) {
+    const r = await fetch(this.base, {
+      method:"POST",
+      headers:{"Content-Type":"application/json","X-Master-Key":apiKey,"X-Bin-Name":"Family Dinner Menu","X-Bin-Private":"true"},
+      body: JSON.stringify(data),
+    });
+    if (!r.ok) { const t = await r.text(); throw new Error(t); }
+    const j = await r.json();
+    return j.metadata.id;
+  },
+
+  async read(binId, apiKey) {
+    const r = await fetch(`${this.base}/${binId}/latest`, {
+      headers:{"X-Master-Key":apiKey},
+    });
+    if (!r.ok) throw new Error("Could not read data. Check your API key.");
+    const j = await r.json();
+    return j.record;
+  },
+
+  async write(binId, apiKey, data) {
+    const r = await fetch(`${this.base}/${binId}`, {
+      method:"PUT",
+      headers:{"Content-Type":"application/json","X-Master-Key":apiKey},
+      body: JSON.stringify(data),
+    });
+    if (!r.ok) throw new Error("Could not save data.");
+  },
+};
+
+// One string to share with the family — encodes both binId and apiKey
+const toShareCode  = (binId, apiKey) => btoa(`${binId}|||${apiKey}`);
+const fromShareCode = code => {
+  try { const [b,a]=atob(code).split("|||"); if(b&&a) return {binId:b,apiKey:a}; } catch {}
+  return null;
+};
+
+/* ══════════════════════════════════════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════════════════════════════════════ */
+
+function lsGet(key,def){ try{const v=localStorage.getItem(key);return v!==null?JSON.parse(v):def;}catch{return def;} }
+function lsSet(key,val){ try{localStorage.setItem(key,JSON.stringify(val));}catch{} }
+
+function getLastSunday7PM(){
+  const now=new Date(),d=new Date(now),dow=d.getDay();
+  d.setDate(d.getDate()-dow);d.setHours(19,0,0,0);
+  if(dow===0&&now.getHours()<19)d.setDate(d.getDate()-7);
+  return d.getTime();
+}
+function getLastSaturdayMidnight(){
+  const now=new Date(),d=new Date(now),dow=d.getDay();
+  d.setDate(d.getDate()-(dow===6?0:dow+1));d.setHours(0,0,0,0);
+  return d.getTime();
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   SHARED UI COMPONENTS
+══════════════════════════════════════════════════════════════════════════ */
+
+function Chip({label}){
+  const s=TAG_STYLE[label]||{bg:"#f1f5f9",c:"#475569"};
+  return <span style={{background:s.bg,color:s.c,fontSize:10,fontWeight:700,padding:"2px 8px",borderRadius:99,whiteSpace:"nowrap",display:"inline-block"}}>{label}</span>;
+}
+function Stars({val=0,onChange}){
+  const [hov,setHov]=useState(0);
+  return <div style={{display:"flex",gap:1}}>{[1,2,3,4,5].map(s=><span key={s} onMouseEnter={()=>setHov(s)} onMouseLeave={()=>setHov(0)} onClick={()=>onChange(val===s?0:s)} style={{cursor:"pointer",fontSize:18,lineHeight:1,color:s<=(hov||val)?TH.gold:"#d1d5db",transition:"color 0.1s"}}>★</span>)}</div>;
+}
+function Btn({onClick,children,color=TH.green,small=false,outline=false,full=false,disabled=false}){
+  return <button onClick={onClick} disabled={disabled} style={{padding:small?"4px 10px":"8px 16px",background:outline?"transparent":disabled?"#e2e8f0":color,color:outline?color:disabled?"#94a3b8":"#fff",border:outline?`1.5px solid ${color}`:"none",borderRadius:8,cursor:disabled?"not-allowed":"pointer",fontWeight:600,fontSize:small?12:13,whiteSpace:"nowrap",width:full?"100%":"auto",opacity:disabled?.7:1}}>{children}</button>;
+}
+function Modal({onClose,title,children}){
+  return <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.45)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:16}} onClick={onClose}>
+    <div style={{background:"#fff",borderRadius:16,padding:24,maxWidth:560,width:"100%",maxHeight:"82vh",overflow:"auto",boxShadow:"0 20px 60px rgba(0,0,0,0.25)"}} onClick={e=>e.stopPropagation()}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+        <h3 style={{margin:0,color:TH.green,fontSize:17}}>{title}</h3>
+        <button onClick={onClose} style={{background:"none",border:"none",fontSize:22,cursor:"pointer",color:TH.muted,lineHeight:1}}>✕</button>
+      </div>
+      {children}
+    </div>
+  </div>;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   DAY CARD
+══════════════════════════════════════════════════════════════════════════ */
+
+function DayCard({day,chef,meal,ratings,family,onSetMeal,onSetRating,onEditChef,onBrowse}){
+  const [showRatings,setShowRatings]=useState(false);
+  const isSat=day==="Saturday",isThu=chef&&chef.name==="Fend for Yourself";
+  const rVals=Object.values(ratings[day]||{}).filter(v=>v>0);
+  const avg=rVals.length>0?(rVals.reduce((a,b)=>a+b,0)/rVals.length).toFixed(1):null;
+  return (
+    <div style={{background:TH.card,borderRadius:14,overflow:"hidden",boxShadow:TH.shadow,borderTop:`4px solid ${isSat?TH.gold:isThu?"#94a3b8":TH.green}`}}>
+      <div style={{padding:"10px 14px",background:isSat?"#fffbee":isThu?"#f8fafc":"#f0f7f1",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <div style={{display:"flex",alignItems:"center",gap:6}}>
+          <span style={{fontSize:18}}>{DAY_EMOJI[day]}</span>
+          <strong style={{color:TH.green,fontSize:15}}>{day}</strong>
+        </div>
+        <button onClick={()=>onEditChef(day)} style={{background:"none",border:"none",cursor:"pointer",fontSize:11,color:TH.muted,padding:"2px 6px",borderRadius:6}}>✏️ Edit</button>
+      </div>
+      <div style={{padding:"12px 14px"}}>
+        <div style={{background:isSat?"#fef9ee":isThu?"#f1f5f9":"#f0f7f1",borderRadius:8,padding:"8px 12px",marginBottom:12}}>
+          <div style={{fontSize:10,color:TH.muted,textTransform:"uppercase",letterSpacing:.6,marginBottom:2}}>Chef</div>
+          <div style={{fontWeight:700,color:TH.green,fontSize:15}}>{chef.name}</div>
+          {chef.sub&&<div style={{fontSize:11,color:TH.muted,marginTop:1}}>{chef.sub}</div>}
+        </div>
+        {isThu&&<div style={{padding:12,background:"#f8fafc",borderRadius:8,fontSize:13,color:TH.muted,textAlign:"center",border:`1px dashed ${TH.border}`,lineHeight:1.6}}>🏃 Everyone's on their own tonight!<br/><span style={{fontSize:11}}>Leftovers · Fridge finds · Takeout (your treat!)</span></div>}
+        {!isThu&&<div style={{marginBottom:12}}>
+          <div style={{fontSize:10,color:TH.muted,textTransform:"uppercase",letterSpacing:.6,marginBottom:6}}>{isSat?"Ordering From":"Tonight's Dinner"}</div>
+          <div style={{display:"flex",gap:6}}>
+            <input value={meal} onChange={e=>onSetMeal(day,e.target.value)} placeholder={isSat?"Restaurant or cuisine...":"Enter meal or browse ideas..."}
+              style={{flex:1,padding:"8px 11px",border:`1.5px solid ${meal?TH.green:TH.border}`,borderRadius:8,fontSize:13,outline:"none",background:meal?"#f0f7f1":"white",boxSizing:"border-box"}}/>
+            {!isSat&&<button onClick={()=>onBrowse(day)} style={{padding:"8px 10px",background:TH.green2,color:"#fff",border:"none",borderRadius:8,cursor:"pointer",fontSize:15}}>💡</button>}
+          </div>
+          {meal&&<button onClick={()=>onSetMeal(day,"")} style={{marginTop:4,background:"none",border:"none",cursor:"pointer",fontSize:11,color:TH.red,padding:0}}>× Clear meal</button>}
+        </div>}
+        {(meal||isThu)&&<div>
+          <button onClick={()=>setShowRatings(r=>!r)} style={{width:"100%",padding:"6px 10px",background:"none",border:`1px solid ${TH.border}`,borderRadius:8,cursor:"pointer",fontSize:12,color:TH.muted,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+            <span>⭐ Ratings{avg?` · ${avg} avg`:""}</span><span>{showRatings?"▲":"▼"}</span>
+          </button>
+          {showRatings&&<div style={{marginTop:8,display:"flex",flexDirection:"column",gap:5}}>
+            {family.map(m=><div key={m} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"3px 0"}}>
+              <span style={{fontSize:13,color:TH.text}}>{m}</span>
+              <Stars val={ratings[day]?.[m]||0} onChange={s=>onSetRating(day,m,s)}/>
+            </div>)}
+          </div>}
+        </div>}
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   MEAL IDEAS TAB
+══════════════════════════════════════════════════════════════════════════ */
+
+function MealIdeasTab({subs,meals,update}){
+  const [filter,setFilter]=useState("All");
+  const [newName,setNewName]=useState(""); const [newTags,setNewTags]=useState("");
+  const [editId,setEditId]=useState(null); const [editVal,setEditVal]=useState("");
+  const [assignId,setAssignId]=useState(null);
+  const allTags=["All","GF","Pescatarian","Vegan","Vegetarian","Healthy","Easy"];
+  const filtered=filter==="All"?subs:subs.filter(s=>s.tags.includes(filter));
+  const assigned=Object.values(meals);
+  const addSub=()=>{if(!newName.trim())return;const tags=newTags.split(",").map(t=>t.trim()).filter(Boolean);update("suggestions",s=>[...s,{id:Date.now(),name:newName.trim(),tags}]);setNewName("");setNewTags("");};
+  const saveSub=id=>{update("suggestions",s=>s.map(sg=>sg.id===id?{...sg,name:editVal}:sg));setEditId(null);};
+  return (
+    <div>
+      <div style={{padding:"10px 14px",background:"#f0f7f1",borderRadius:10,border:`1px solid #c6e6c8`,marginBottom:16,fontSize:12,color:TH.green}}>
+        🥗 <strong>Dietary guide:</strong> Mommy is GF + pescatarian · Daddy prefers fish, poultry, bacon & sausage · No beef · Only pork: bacon & sausage · Healthy options for 7!
+      </div>
+      <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:16,alignItems:"center"}}>
+        {allTags.map(t=><button key={t} onClick={()=>setFilter(t)} style={{padding:"4px 13px",borderRadius:99,cursor:"pointer",fontSize:12,fontWeight:600,border:`1.5px solid ${filter===t?TH.green:TH.border}`,background:filter===t?TH.green:"white",color:filter===t?"white":TH.muted}}>{t}</button>)}
+        <span style={{fontSize:12,color:TH.muted,marginLeft:4}}>{filtered.length} meals</span>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(256px,1fr))",gap:12,marginBottom:24}}>
+        {filtered.map(sg=>{
+          const isOn=assigned.includes(sg.name);
+          return <div key={sg.id} style={{background:TH.card,borderRadius:12,padding:14,boxShadow:TH.shadow,border:isOn?`2px solid ${TH.green}`:`1px solid ${TH.border}`,position:"relative"}}>
+            {isOn&&<span style={{position:"absolute",top:8,right:8,background:TH.green,color:"#fff",fontSize:9,fontWeight:700,padding:"2px 6px",borderRadius:99}}>✓ ON MENU</span>}
+            {editId===sg.id
+              ?<div style={{display:"flex",gap:6,marginBottom:8}}><input value={editVal} onChange={e=>setEditVal(e.target.value)} onKeyDown={e=>e.key==="Enter"&&saveSub(sg.id)} style={{flex:1,padding:"6px 10px",border:`1px solid ${TH.border}`,borderRadius:8,fontSize:13,outline:"none"}}/><Btn small onClick={()=>saveSub(sg.id)}>Save</Btn></div>
+              :<div style={{fontWeight:600,fontSize:13,color:TH.text,marginBottom:8,lineHeight:1.4,paddingRight:isOn?70:0}}>{sg.name}</div>
+            }
+            <div style={{display:"flex",flexWrap:"wrap",gap:4,marginBottom:10}}>{sg.tags.map(t=><Chip key={t} label={t}/>)}</div>
+            <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
+              {assignId===sg.id
+                ?<div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
+                    <span style={{fontSize:11,color:TH.muted,alignSelf:"center"}}>→</span>
+                    {DAYS.filter(d=>d!=="Thursday").map(d=><button key={d} onClick={()=>{update("meals",m=>({...m,[d]:sg.name}));setAssignId(null);}} style={{padding:"3px 8px",background:TH.green,color:"#fff",border:"none",borderRadius:6,cursor:"pointer",fontSize:11,fontWeight:600}}>{d.slice(0,3)}</button>)}
+                    <button onClick={()=>setAssignId(null)} style={{padding:"3px 8px",background:"#f1f5f9",color:TH.muted,border:"none",borderRadius:6,cursor:"pointer",fontSize:11}}>✕</button>
+                  </div>
+                :<Btn small onClick={()=>setAssignId(sg.id)}>+ Assign to Day</Btn>
+              }
+              <div style={{marginLeft:"auto",display:"flex",gap:4}}>
+                <button onClick={()=>{setEditId(sg.id);setEditVal(sg.name);}} style={{background:"none",border:"none",cursor:"pointer",fontSize:13,color:TH.muted}}>✏️</button>
+                <button onClick={()=>update("suggestions",s=>s.filter(x=>x.id!==sg.id))} style={{background:"none",border:"none",cursor:"pointer",fontSize:13,color:TH.red}}>🗑️</button>
+              </div>
+            </div>
+          </div>;
+        })}
+      </div>
+      <div style={{background:"#f8fafc",border:`1px dashed ${TH.border}`,borderRadius:12,padding:16}}>
+        <div style={{fontWeight:700,color:TH.green,marginBottom:10,fontSize:14}}>+ Add New Meal Idea</div>
+        <div style={{display:"flex",flexDirection:"column",gap:8}}>
+          <input value={newName} onChange={e=>setNewName(e.target.value)} placeholder="Meal name..." onKeyDown={e=>e.key==="Enter"&&addSub()} style={{padding:"8px 12px",border:`1px solid ${TH.border}`,borderRadius:8,fontSize:13,outline:"none"}}/>
+          <input value={newTags} onChange={e=>setNewTags(e.target.value)} placeholder="Tags (comma-separated): GF, Healthy, Pescatarian…" style={{padding:"8px 12px",border:`1px solid ${TH.border}`,borderRadius:8,fontSize:13,outline:"none"}}/>
+          <Btn onClick={addSub}>Add Meal Idea</Btn>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   PANTRY TAB
+══════════════════════════════════════════════════════════════════════════ */
+
+function PantryTab({inv,update}){
+  const [newItems,setNewItems]=useState({Protein:"",Vegetable:"",Starch:"",Other:""});
+  const add=cat=>{const n=newItems[cat].trim();if(!n)return;update("inventory",v=>({...v,[cat]:[...v[cat],n]}));setNewItems(ni=>({...ni,[cat]:""}));};
+  const total=Object.values(inv).flat().length;
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:14}}>
+      <div style={{padding:"10px 14px",background:"#f0f7f1",borderRadius:10,border:`1px solid #c6e6c8`,fontSize:12,color:TH.green,display:"flex",justifyContent:"space-between"}}>
+        <span>📦 <strong>Pantry Inventory</strong> — what we have at home</span><span style={{fontWeight:700}}>{total} items</span>
+      </div>
+      {["Protein","Vegetable","Starch","Other"].map(cat=><div key={cat} style={{background:TH.card,borderRadius:12,padding:16,boxShadow:TH.shadow}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
+          <h3 style={{margin:0,color:TH.green,fontSize:15,fontWeight:700}}>{CAT_EMOJI[cat]} {cat}</h3>
+          <span style={{fontSize:11,color:TH.muted,background:"#f1f5f9",padding:"2px 8px",borderRadius:99}}>{inv[cat].length} items</span>
+        </div>
+        <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:12}}>
+          {inv[cat].length===0&&<span style={{fontSize:13,color:TH.muted,fontStyle:"italic"}}>No items — add some below</span>}
+          {inv[cat].map(item=><div key={item} style={{display:"flex",alignItems:"center",gap:5,background:"#f8fafc",border:`1px solid ${TH.border}`,borderRadius:20,padding:"5px 10px"}}>
+            <span style={{fontSize:13}}>{item}</span>
+            <button onClick={()=>update("inventory",v=>({...v,[cat]:v[cat].filter(i=>i!==item)}))} style={{background:"none",border:"none",cursor:"pointer",color:TH.red,fontWeight:700,fontSize:15,lineHeight:1,padding:0}}>×</button>
+          </div>)}
+        </div>
+        <div style={{display:"flex",gap:8}}>
+          <input value={newItems[cat]} onChange={e=>setNewItems(ni=>({...ni,[cat]:e.target.value}))} placeholder={`Add ${cat.toLowerCase()} item…`} onKeyDown={e=>e.key==="Enter"&&add(cat)} style={{flex:1,padding:"7px 12px",border:`1px solid ${TH.border}`,borderRadius:8,fontSize:13,outline:"none"}}/>
+          <Btn onClick={()=>add(cat)}>Add</Btn>
+        </div>
+      </div>)}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   GROCERY TAB
+══════════════════════════════════════════════════════════════════════════ */
+
+function GroceryTab({grocery,update}){
+  const [newItem,setNewItem]=useState("");
+  const add=()=>{if(!newItem.trim())return;update("grocery",g=>[...g,{id:Date.now(),name:newItem.trim(),checked:false}]);setNewItem("");};
+  const toggle=id=>update("grocery",g=>g.map(i=>i.id===id?{...i,checked:!i.checked}:i));
+  const remove=id=>update("grocery",g=>g.filter(i=>i.id!==id));
+  const unchecked=grocery.filter(i=>!i.checked), checked=grocery.filter(i=>i.checked);
+  const GI=({item})=><div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",background:item.checked?"#f8fafc":TH.card,borderRadius:10,border:`1px solid ${TH.border}`}}>
+    <input type="checkbox" checked={item.checked} onChange={()=>toggle(item.id)} style={{width:16,height:16,cursor:"pointer",accentColor:TH.green}}/>
+    <span style={{flex:1,fontSize:14,textDecoration:item.checked?"line-through":"none",color:item.checked?TH.muted:TH.text}}>{item.name}</span>
+    <button onClick={()=>remove(item.id)} style={{background:"none",border:"none",cursor:"pointer",color:TH.red,fontSize:18,lineHeight:1}}>×</button>
+  </div>;
+  return (
+    <div>
+      <div style={{display:"flex",gap:8,marginBottom:16}}>
+        <input value={newItem} onChange={e=>setNewItem(e.target.value)} onKeyDown={e=>e.key==="Enter"&&add()} placeholder="Add grocery item…" style={{flex:1,padding:"10px 14px",border:`1.5px solid ${TH.border}`,borderRadius:10,fontSize:14,outline:"none"}}/>
+        <Btn onClick={add}>+ Add</Btn>
+      </div>
+      <div style={{display:"flex",gap:16,marginBottom:14,padding:"10px 14px",background:"#f0f7f1",borderRadius:10,fontSize:13,color:TH.green,fontWeight:600}}>
+        <span>📋 {grocery.length} total</span><span>✅ {checked.length} got it</span><span>🛒 {unchecked.length} remaining</span>
+      </div>
+      <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:16}}>
+        {unchecked.length===0&&checked.length===0&&<div style={{textAlign:"center",padding:20,color:TH.muted,fontSize:14}}>No items yet. Add some above!</div>}
+        {unchecked.map(i=><GI key={i.id} item={i}/>)}
+      </div>
+      {checked.length>0&&<div>
+        <div style={{fontSize:11,color:TH.muted,fontWeight:700,textTransform:"uppercase",letterSpacing:.5,marginBottom:8}}>✓ In Cart / Got It</div>
+        <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:12}}>{checked.map(i=><GI key={i.id} item={i}/>)}</div>
+        <Btn outline color={TH.red} onClick={()=>update("grocery",g=>g.filter(i=>!i.checked))}>🗑️ Remove Checked Items</Btn>
+      </div>}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   SETTINGS TAB  (includes Cloud Sharing section)
+══════════════════════════════════════════════════════════════════════════ */
+
+function SettingsTab({data, update, cloudCfg, onSetupCloud, onJoinCloud, onDisconnectCloud, syncStatus, onManualSync, lastSynced}){
+  const {binId, apiKey} = cloudCfg;
+  const isConnected = !!(binId && apiKey);
+
+  // Family members
+  const [newMember,setNewMember]=useState(""); const [editIdx,setEditIdx]=useState(null); const [editVal,setEditVal]=useState("");
+  const addMember=()=>{if(!newMember.trim())return;update("family",f=>[...f,newMember.trim()]);setNewMember("");};
+  const saveMember=idx=>{update("family",f=>f.map((m,i)=>i===idx?editVal:m));setEditIdx(null);};
+
+  // Resets
+  const [confirm,setConfirm]=useState(null);
+  const doReset=type=>{
+    if(type==="menu") update(d=>({...d,meals:Object.fromEntries(DAYS.map(day=>[day,""])),ratings:{},lastMenuReset:Date.now()}));
+    else update(d=>({...d,grocery:DEFAULT_GROCERY,lastGrocReset:Date.now()}));
+    setConfirm(null);
+  };
+  const fmtDate=ms=>ms?new Date(ms).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"Never";
+
+  // Cloud setup state
+  const [setupKey,  setSetupKey]  = useState("");
+  const [joinCode,  setJoinCode]  = useState("");
+  const [setupBusy, setSetupBusy] = useState(false);
+  const [setupErr,  setSetupErr]  = useState("");
+  const [showCode,  setShowCode]  = useState(false);
+  const [copied,    setCopied]    = useState(false);
+
+  const shareCode = isConnected ? toShareCode(binId, apiKey) : "";
+
+  const handleSetup = async () => {
+    if (!setupKey.trim()) { setSetupErr("Please enter your Master API Key."); return; }
+    setSetupBusy(true); setSetupErr("");
+    try {
+      const id = await JBIN.create(setupKey.trim(), data);
+      onSetupCloud(id, setupKey.trim());
+      setSetupKey("");
+    } catch(e) { setSetupErr("Could not connect. Double-check your API key and try again."); }
+    setSetupBusy(false);
+  };
+
+  const handleJoin = async () => {
+    const parsed = fromShareCode(joinCode.trim());
+    if (!parsed) { setSetupErr("That share code doesn't look right. Try copying it again."); return; }
+    setSetupBusy(true); setSetupErr("");
+    try {
+      const cloudData = await JBIN.read(parsed.binId, parsed.apiKey);
+      onJoinCloud(parsed.binId, parsed.apiKey, cloudData);
+      setJoinCode("");
+    } catch(e) { setSetupErr("Could not connect. Check with whoever shared the code."); }
+    setSetupBusy(false);
+  };
+
+  const copyCode = () => { navigator.clipboard.writeText(shareCode).then(()=>{ setCopied(true); setTimeout(()=>setCopied(false),2000); }); };
+
+  const syncLabel = { idle:"Saved locally", syncing:"Syncing…", synced:`Synced ${lastSynced?new Date(lastSynced).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):""}`, error:"Sync error — check your connection" };
+
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:16,maxWidth:620}}>
+
+      {/* ── Cloud Sharing ─────────────────────────────────────────── */}
+      <div style={{background:TH.card,borderRadius:12,padding:16,boxShadow:TH.shadow,border:`2px solid ${isConnected?"#c6e6c8":TH.border}`}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+          <h3 style={{margin:0,color:TH.green,fontSize:16}}>☁️ Cloud Sharing</h3>
+          {isConnected&&<span style={{fontSize:12,background:"#dcfce7",color:"#166534",padding:"3px 10px",borderRadius:99,fontWeight:700}}>● Connected</span>}
+        </div>
+
+        {!isConnected ? (
+          <div>
+            {/* Setup instructions */}
+            <div style={{background:"#fffbf0",border:`1px solid #fde68a`,borderRadius:10,padding:14,marginBottom:16,fontSize:13,color:"#92400e",lineHeight:1.8}}>
+              <strong>To share with your family, you'll need a free JSONbin account.</strong><br/>
+              1. Go to <strong>jsonbin.io</strong> and sign up for free<br/>
+              2. Click <strong>"API Keys"</strong> in the left menu → copy your <strong>Master Key</strong><br/>
+              3. Paste it below and click <strong>"Set Up Sharing"</strong>
+            </div>
+            <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:16}}>
+              <label style={{fontSize:11,fontWeight:700,color:TH.muted,textTransform:"uppercase",letterSpacing:.5}}>Your JSONbin Master Key</label>
+              <div style={{display:"flex",gap:8}}>
+                <input value={setupKey} onChange={e=>setSetupKey(e.target.value)} type="password" placeholder="$2a$10$…"
+                  style={{flex:1,padding:"9px 12px",border:`1px solid ${TH.border}`,borderRadius:8,fontSize:13,outline:"none"}}/>
+                <Btn onClick={handleSetup} disabled={setupBusy}>{setupBusy?"Setting up…":"Set Up Sharing"}</Btn>
+              </div>
+            </div>
+            <div style={{borderTop:`1px solid ${TH.border}`,paddingTop:14}}>
+              <div style={{fontSize:12,color:TH.muted,marginBottom:8,fontWeight:600}}>Already have a share code from someone else?</div>
+              <div style={{display:"flex",gap:8}}>
+                <input value={joinCode} onChange={e=>setJoinCode(e.target.value)} placeholder="Paste your share code here…"
+                  style={{flex:1,padding:"9px 12px",border:`1px solid ${TH.border}`,borderRadius:8,fontSize:13,outline:"none"}}/>
+                <Btn onClick={handleJoin} disabled={setupBusy}>{setupBusy?"Connecting…":"Join"}</Btn>
+              </div>
+            </div>
+            {setupErr&&<div style={{marginTop:10,fontSize:13,color:TH.red,background:"#fef2f2",padding:"8px 12px",borderRadius:8}}>{setupErr}</div>}
+          </div>
+        ) : (
+          <div>
+            {/* Sync status */}
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"10px 12px",background:"#f0f7f1",borderRadius:8,marginBottom:16}}>
+              <div style={{fontSize:13,color:TH.green}}>{syncStatus==="syncing"?"⏳":"✅"} {syncLabel[syncStatus]||syncLabel.idle}</div>
+              <Btn small outline color={TH.green} onClick={onManualSync} disabled={syncStatus==="syncing"}>↺ Sync Now</Btn>
+            </div>
+
+            {/* Share code */}
+            <div style={{marginBottom:14}}>
+              <div style={{fontSize:12,fontWeight:700,color:TH.muted,textTransform:"uppercase",letterSpacing:.5,marginBottom:8}}>
+                Family Share Code — give this to your family members
+              </div>
+              {showCode
+                ? <div style={{display:"flex",gap:8,alignItems:"center"}}>
+                    <div style={{flex:1,padding:"8px 12px",background:"#f8fafc",border:`1px solid ${TH.border}`,borderRadius:8,fontSize:11,fontFamily:"monospace",wordBreak:"break-all",color:TH.text}}>{shareCode}</div>
+                    <Btn small onClick={copyCode}>{copied?"✓ Copied!":"Copy"}</Btn>
+                  </div>
+                : <Btn outline color={TH.green} onClick={()=>setShowCode(true)}>👁️ Show Share Code</Btn>
+              }
+              <div style={{fontSize:11,color:TH.muted,marginTop:8}}>
+                Family members: open this app → ⚙️ Settings → "Join with a share code" → paste this code
+              </div>
+            </div>
+
+            <Btn small outline color={TH.red} onClick={()=>{ if(window.confirm("Disconnect cloud sharing? Your data stays on this device.")) onDisconnectCloud(); }}>
+              Disconnect Cloud Sharing
+            </Btn>
+          </div>
+        )}
+      </div>
+
+      {/* ── Family Members ────────────────────────────────────────── */}
+      <div style={{background:TH.card,borderRadius:12,padding:16,boxShadow:TH.shadow}}>
+        <h3 style={{margin:"0 0 14px",color:TH.green,fontSize:16}}>👨‍👩‍👧‍👦 Family Members</h3>
+        <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:12}}>
+          {data.family.map((m,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",background:"#f8fafc",borderRadius:8,border:`1px solid ${TH.border}`}}>
+            {editIdx===i
+              ?<><input value={editVal} onChange={e=>setEditVal(e.target.value)} onKeyDown={e=>e.key==="Enter"&&saveMember(i)} style={{flex:1,padding:"4px 8px",border:`1px solid ${TH.border}`,borderRadius:6,fontSize:13,outline:"none"}}/><Btn small onClick={()=>saveMember(i)}>Save</Btn><Btn small outline color={TH.muted} onClick={()=>setEditIdx(null)}>Cancel</Btn></>
+              :<><span style={{flex:1,fontSize:14}}>{m}</span><button onClick={()=>{setEditIdx(i);setEditVal(m);}} style={{background:"none",border:"none",cursor:"pointer",fontSize:13}}>✏️</button><button onClick={()=>update("family",f=>f.filter((_,j)=>j!==i))} style={{background:"none",border:"none",cursor:"pointer",color:TH.red,fontSize:18,lineHeight:1}}>×</button></>
+            }
+          </div>)}
+        </div>
+        <div style={{display:"flex",gap:8}}>
+          <input value={newMember} onChange={e=>setNewMember(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addMember()} placeholder="Add family member…" style={{flex:1,padding:"7px 12px",border:`1px solid ${TH.border}`,borderRadius:8,fontSize:13,outline:"none"}}/>
+          <Btn onClick={addMember}>Add</Btn>
+        </div>
+      </div>
+
+      {/* ── Dietary Notes ─────────────────────────────────────────── */}
+      <div style={{background:"#f0f7f1",borderRadius:12,padding:16,border:`1px solid #c6e6c8`}}>
+        <h3 style={{margin:"0 0 10px",color:TH.green,fontSize:16}}>🥗 Dietary Notes</h3>
+        <div style={{fontSize:13,color:TH.text,lineHeight:1.8}}>
+          <div>👩 <strong>D'Aydra (Mommy):</strong> Pescatarian · Gluten-free (GF) · Cooks Thursday</div>
+          <div>👨 <strong>Idris (Daddy):</strong> Fish, poultry, bacon & sausage</div>
+          <div>🚫 <strong>Never:</strong> Beef · Pork chops/shoulder · Gluten (for Mommy)</div>
+          <div>✅ <strong>Goal:</strong> More healthy options for all 7 family members!</div>
+        </div>
+      </div>
+
+      {/* ── Resets ────────────────────────────────────────────────── */}
+      <div style={{background:TH.card,borderRadius:12,padding:16,boxShadow:TH.shadow}}>
+        <h3 style={{margin:"0 0 14px",color:TH.green,fontSize:16}}>🔄 Reset Options</h3>
+        <div style={{display:"flex",flexDirection:"column",gap:10}}>
+          {[
+            {key:"menu",    label:"Weekly Menu",  note:"Auto-resets Sunday at 7 PM",    last:data.lastMenuReset},
+            {key:"grocery", label:"Grocery List",  note:"Auto-resets every Saturday",    last:data.lastGrocReset},
+          ].map(r=><div key={r.key} style={{padding:"10px 12px",background:"#f8fafc",borderRadius:8,border:`1px solid ${TH.border}`}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10}}>
+              <div>
+                <div style={{fontWeight:600,fontSize:14}}>{r.label}</div>
+                <div style={{fontSize:11,color:TH.muted}}>{r.note} · Last reset: {fmtDate(r.last)}</div>
+              </div>
+              <Btn small outline color={TH.red} onClick={()=>setConfirm(r.key)}>Reset</Btn>
+            </div>
+          </div>)}
+        </div>
+      </div>
+
+      {confirm&&<div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.4)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center"}}>
+        <div style={{background:"#fff",borderRadius:16,padding:24,maxWidth:340,width:"90%",boxShadow:"0 20px 60px rgba(0,0,0,0.2)"}}>
+          <h3 style={{margin:"0 0 8px",color:TH.red}}>⚠️ Confirm Reset</h3>
+          <p style={{fontSize:14,color:TH.muted,margin:"0 0 16px"}}>{confirm==="menu"?"This will clear all meals and ratings for the week.":"This will restore the grocery list to its defaults."}</p>
+          <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
+            <Btn outline color={TH.muted} onClick={()=>setConfirm(null)}>Cancel</Btn>
+            <Btn color={TH.red} onClick={()=>doReset(confirm)}>Yes, Reset</Btn>
+          </div>
+        </div>
+      </div>}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   MAIN APP
+══════════════════════════════════════════════════════════════════════════ */
+
+function App(){
+  const [tab, setTab] = useState("menu");
+
+  // Cloud config lives only in localStorage (not synced)
+  const [binId,  setBinId]  = useState(()=>lsGet("fm_binId",  null));
+  const [apiKey, setApiKey] = useState(()=>lsGet("fm_apiKey", null));
+
+  // ALL family data as one object — saved to localStorage AND cloud
+  const [data, setDataRaw] = useState(()=>lsGet("fm_data", DEFAULT_DATA));
+
+  // Sync state
+  const [syncStatus, setSyncStatus] = useState("idle");
+  const [lastSynced, setLastSynced] = useState(null);
+  const saveTimer = useRef(null);
+  const isConnected = !!(binId && apiKey);
+
+  // Central setter: updates state + localStorage atomically
+  const setData = useCallback(updater => {
+    setDataRaw(prev => {
+      const next = typeof updater === "function" ? updater(prev) : updater;
+      lsSet("fm_data", next);
+      return next;
+    });
+  }, []);
+
+  // Convenience: update one key (or the whole object)
+  const update = useCallback((keyOrFn, valOrFn) => {
+    if (typeof keyOrFn === "function") { setData(keyOrFn); return; }
+    setData(d => ({ ...d, [keyOrFn]: typeof valOrFn === "function" ? valOrFn(d[keyOrFn]) : valOrFn }));
+  }, [setData]);
+
+  // ── Auto-reset on mount ──────────────────────────────────────────────
+  useEffect(()=>{
+    const sun7pm=getLastSunday7PM(), satMid=getLastSaturdayMidnight(), now=Date.now();
+    setData(d=>{
+      let n={...d}, changed=false;
+      if(!d.lastMenuReset||d.lastMenuReset<sun7pm){ n={...n,meals:Object.fromEntries(DAYS.map(day=>[day,""])),ratings:{},lastMenuReset:now}; changed=true; }
+      if(!d.lastGrocReset||d.lastGrocReset<satMid){ n={...n,grocery:DEFAULT_GROCERY,lastGrocReset:now}; changed=true; }
+      return changed?n:d;
+    });
+  },[]);
+
+  // ── Cloud: load from server ──────────────────────────────────────────
+  const loadFromCloud = useCallback(async()=>{
+    if(!binId||!apiKey)return;
+    setSyncStatus("syncing");
+    try{
+      const cloudData=await JBIN.read(binId,apiKey);
+      setData(cloudData);
+      setSyncStatus("synced"); setLastSynced(Date.now());
+    }catch{ setSyncStatus("error"); }
+  },[binId,apiKey,setData]);
+
+  // Load on mount + on tab focus
+  useEffect(()=>{
+    loadFromCloud();
+    const onFocus=()=>{ if(document.visibilityState==="visible") loadFromCloud(); };
+    document.addEventListener("visibilitychange",onFocus);
+    return ()=>document.removeEventListener("visibilitychange",onFocus);
+  },[loadFromCloud]);
+
+  // ── Cloud: save (debounced 2 s after any data change) ───────────────
+  useEffect(()=>{
+    if(!isConnected)return;
+    if(saveTimer.current)clearTimeout(saveTimer.current);
+    setSyncStatus("idle");
+    saveTimer.current=setTimeout(async()=>{
+      setSyncStatus("syncing");
+      try{
+        await JBIN.write(binId,apiKey,data);
+        setSyncStatus("synced"); setLastSynced(Date.now());
+      }catch{ setSyncStatus("error"); }
+    },2000);
+    return()=>clearTimeout(saveTimer.current);
+  },[data]);   // intentionally omit isConnected/binId/apiKey so it re-runs on data change
+
+  // ── Cloud setup handlers ─────────────────────────────────────────────
+  const handleSetupCloud=(id,key)=>{ setBinId(id);setApiKey(key);lsSet("fm_binId",id);lsSet("fm_apiKey",key); };
+  const handleJoinCloud=(id,key,cloudData)=>{ setBinId(id);setApiKey(key);lsSet("fm_binId",id);lsSet("fm_apiKey",key);setData(cloudData); };
+  const handleDisconnect=()=>{ setBinId(null);setApiKey(null);lsSet("fm_binId",null);lsSet("fm_apiKey",null);setSyncStatus("idle"); };
+
+  // ── Modal state ──────────────────────────────────────────────────────
+  const [browsingDay,    setBrowsingDay]    = useState(null);
+  const [editingChefDay, setEditingChefDay] = useState(null);
+  const [chefDraft,      setChefDraft]      = useState({name:"",sub:""});
+
+  const setMeal   = (d,v) => update("meals",m=>({...m,[d]:v}));
+  const setRating = (d,mem,s) => update("ratings",r=>({...r,[d]:{...(r[d]||{}),[mem]:s}}));
+  const assignMeal= (day,name) => { setMeal(day,name); setBrowsingDay(null); };
+
+  const mealsPlanned=DAYS.filter(d=>data.meals[d]).length;
+
+  // Sync badge
+  const syncBadge = {
+    idle:    { label:"Saved locally",     bg:"rgba(255,255,255,0.15)", c:"rgba(255,255,255,0.85)" },
+    syncing: { label:"Syncing…",          bg:"rgba(255,255,255,0.2)",  c:"#fff" },
+    synced:  { label:"✓ All synced",      bg:"rgba(255,255,255,0.2)",  c:"#fff" },
+    error:   { label:"⚠ Sync error",      bg:"rgba(220,38,38,0.3)",    c:"#fca5a5" },
+  }[syncStatus]||{label:"Saved locally",bg:"rgba(255,255,255,0.15)",c:"rgba(255,255,255,0.85)"};
+
+  const TABS=[
+    {id:"menu",label:"🍽️ Menu"},{id:"ideas",label:"💡 Meal Ideas"},
+    {id:"pantry",label:"📦 Pantry"},{id:"grocery",label:"🛒 Grocery"},
+    {id:"settings",label:"⚙️ Settings"},
+  ];
+
+  return (
+    <div style={{minHeight:"100vh",background:TH.bg}}>
+
+      {/* Header */}
+      <div style={{background:`linear-gradient(135deg,${TH.green} 0%,#1a3d1e 100%)`,color:"white",padding:"20px 20px 16px"}}>
+        <div style={{maxWidth:1100,margin:"0 auto"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",flexWrap:"wrap",gap:8}}>
+            <div>
+              <div style={{fontSize:22,fontWeight:800,letterSpacing:-.5,marginBottom:2}}>🍴 The Family Dinner Menu</div>
+              <div style={{fontSize:13,opacity:.75}}>Weekly meal planning · {data.family.length} family members</div>
+            </div>
+            <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
+              <div style={{background:"rgba(255,255,255,0.15)",borderRadius:8,padding:"6px 12px",fontSize:12}}>
+                📅 {new Date().toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"})}
+              </div>
+              <div style={{background:"rgba(255,255,255,0.15)",borderRadius:8,padding:"6px 12px",fontSize:12}}>
+                ✅ {mealsPlanned}/7 planned
+              </div>
+              <div style={{background:syncBadge.bg,borderRadius:8,padding:"6px 12px",fontSize:12,color:syncBadge.c}}>
+                {isConnected?"☁️":"💾"} {syncBadge.label}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div style={{background:"white",borderBottom:`1px solid ${TH.border}`,position:"sticky",top:0,zIndex:100}}>
+        <div style={{maxWidth:1100,margin:"0 auto",display:"flex",overflowX:"auto"}}>
+          {TABS.map(t=><button key={t.id} onClick={()=>setTab(t.id)} style={{padding:"11px 16px",border:"none",background:"none",cursor:"pointer",fontSize:13,fontWeight:600,whiteSpace:"nowrap",color:tab===t.id?TH.green:TH.muted,borderBottom:`3px solid ${tab===t.id?TH.green:"transparent"}`,transition:"all .15s"}}>{t.label}</button>)}
+        </div>
+      </div>
+
+      {/* Content */}
+      <div style={{maxWidth:1100,margin:"0 auto",padding:"18px 14px 48px"}}>
+        {tab==="menu"&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(278px,1fr))",gap:14}}>
+          {DAYS.map(day=><DayCard key={day} day={day} chef={data.chefs[day]} meal={data.meals[day]} ratings={data.ratings} family={data.family}
+            onSetMeal={setMeal} onSetRating={setRating}
+            onEditChef={d=>{setEditingChefDay(d);setChefDraft({...data.chefs[d]});}}
+            onBrowse={setBrowsingDay}/>)}
+        </div>}
+        {tab==="ideas"  &&<MealIdeasTab subs={data.suggestions} meals={data.meals} update={update}/>}
+        {tab==="pantry" &&<PantryTab inv={data.inventory} update={update}/>}
+        {tab==="grocery"&&<GroceryTab grocery={data.grocery} update={update}/>}
+        {tab==="settings"&&<SettingsTab
+          data={data} update={update}
+          cloudCfg={{binId,apiKey}}
+          onSetupCloud={handleSetupCloud} onJoinCloud={handleJoinCloud} onDisconnectCloud={handleDisconnect}
+          syncStatus={syncStatus} onManualSync={loadFromCloud} lastSynced={lastSynced}/>}
+      </div>
+
+      {/* Browse Meals Modal */}
+      {browsingDay&&<Modal title={`💡 Choose a Meal for ${browsingDay}`} onClose={()=>setBrowsingDay(null)}>
+        <div style={{display:"flex",flexDirection:"column",gap:8}}>
+          {data.suggestions.map(sg=><button key={sg.id} onClick={()=>assignMeal(browsingDay,sg.name)}
+            style={{width:"100%",textAlign:"left",padding:"10px 14px",background:"#f8fafc",border:`1px solid ${TH.border}`,borderRadius:10,cursor:"pointer"}}
+            onMouseEnter={e=>e.currentTarget.style.background="#f0f7f1"} onMouseLeave={e=>e.currentTarget.style.background="#f8fafc"}>
+            <div style={{fontWeight:600,fontSize:13,marginBottom:5}}>{sg.name}</div>
+            <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>{sg.tags.map(t=><Chip key={t} label={t}/>)}</div>
+          </button>)}
+        </div>
+      </Modal>}
+
+      {/* Edit Chef Modal */}
+      {editingChefDay&&<Modal title={`✏️ Edit ${editingChefDay}'s Chef`} onClose={()=>setEditingChefDay(null)}>
+        <div style={{display:"flex",flexDirection:"column",gap:12}}>
+          <div>
+            <label style={{fontSize:11,fontWeight:700,color:TH.muted,textTransform:"uppercase",letterSpacing:.5,display:"block",marginBottom:4}}>Chef Name</label>
+            <input value={chefDraft.name} onChange={e=>setChefDraft(d=>({...d,name:e.target.value}))} style={{width:"100%",padding:"9px 12px",border:`1px solid ${TH.border}`,borderRadius:8,fontSize:14,boxSizing:"border-box",outline:"none"}}/>
+          </div>
+          <div>
+            <label style={{fontSize:11,fontWeight:700,color:TH.muted,textTransform:"uppercase",letterSpacing:.5,display:"block",marginBottom:4}}>Subtitle / Role</label>
+            <input value={chefDraft.sub} onChange={e=>setChefDraft(d=>({...d,sub:e.target.value}))} placeholder="e.g. Mommy, Daddy, w/ Support…" style={{width:"100%",padding:"9px 12px",border:`1px solid ${TH.border}`,borderRadius:8,fontSize:14,boxSizing:"border-box",outline:"none"}}/>
+          </div>
+          <Btn full onClick={()=>{update("chefs",c=>({...c,[editingChefDay]:chefDraft}));setEditingChefDay(null);}}>Save Changes</Btn>
+        </div>
+      </Modal>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>

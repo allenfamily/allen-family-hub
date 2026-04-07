@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+  <title>Allen Family Meetings</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: #F0F4F8;
+      color: #2D3748;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    :root {
+      --navy: #1E3A5F;
+      --gold: #F0B429;
+      --primary: #2B5BA8;
+      --primary-light: #EBF4FF;
+      --success: #38A169;
+      --success-light: #F0FFF4;
+      --warning: #DD6B20;
+      --danger: #E53E3E;
+      --gray-100: #EDF2F7;
+      --gray-200: #E2E8F0;
+      --gray-500: #718096;
+      --gray-700: #2D3748;
+      --c-idris: #4299E1;
+      --c-daydra: #9F7AEA;
+      --c-ataya: #E53E3E;
+      --c-zara: #38A169;
+      --c-jonathan: #DD6B20;
+      --header-h: 64px;
+      --nav-h: 66px;
+    }
+
+    /* ---- HEADER ---- */
+    .app-header {
+      background: var(--navy);
+      color: white;
+      height: var(--header-h);
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      justify-content: space-between;
+    }
+    .header-logo { font-size: 1.1rem; font-weight: 800; letter-spacing: -0.02em; }
+    .header-subtitle { font-size: 0.72rem; opacity: 0.65; margin-top: 1px; }
+    .header-date { font-size: 0.78rem; opacity: 0.8; text-align: right; }
+
+    /* ---- MAIN ---- */
+    .app-main { flex: 1; padding-bottom: calc(var(--nav-h) + 8px); }
+    .section { display: none; padding: 14px; }
+    .section.active { display: block; }
+
+    /* ---- BOTTOM NAV ---- */
+    .app-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: var(--nav-h);
+      background: white;
+      border-top: 1px solid var(--gray-200);
+      display: flex;
+      z-index: 100;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+    }
+    .nav-item {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 2px; cursor: pointer;
+      border: none; background: none;
+      color: var(--gray-500);
+      font-size: 0.62rem; font-weight: 600;
+      transition: color 0.2s; padding: 4px 0;
+    }
+    .nav-item.active { color: var(--primary); }
+    .nav-item .nav-icon { font-size: 1.35rem; }
+    .nav-item.active .nav-icon { transform: scale(1.1); }
+
+    /* ---- CARDS ---- */
+    .card {
+      background: white; border-radius: 14px;
+      padding: 16px; margin-bottom: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    .card-title {
+      font-size: 0.68rem; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--gray-500); margin-bottom: 10px;
+    }
+
+    /* ---- MISSION BOX ---- */
+    .mission-box {
+      background: linear-gradient(135deg, var(--navy) 0%, #2B5BA8 100%);
+      color: white; border-radius: 14px;
+      padding: 18px; margin-bottom: 12px;
+      box-shadow: 0 4px 12px rgba(30,58,95,0.25);
+    }
+    .mission-label { font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.6; margin-bottom: 6px; }
+    .mission-text { font-size: 0.82rem; line-height: 1.65; opacity: 0.92; }
+
+    /* ---- STATS ---- */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat-card {
+      background: white; border-radius: 12px;
+      padding: 14px 8px; text-align: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    .stat-number { font-size: 1.8rem; font-weight: 900; color: var(--navy); line-height: 1; }
+    .stat-label { font-size: 0.62rem; color: var(--gray-500); margin-top: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    /* ---- BADGES ---- */
+    .member-badge {
+      display: inline-block; padding: 2px 7px;
+      border-radius: 20px; font-size: 0.68rem;
+      font-weight: 700; color: white;
+    }
+
+    /* ---- TASKS ---- */
+    .task-item { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--gray-100); }
+    .task-item:last-child { border-bottom: none; }
+    .task-check {
+      width: 22px; height: 22px; border-radius: 50%;
+      border: 2px solid var(--gray-200); cursor: pointer;
+      flex-shrink: 0; display: flex; align-items: center;
+      justify-content: center; transition: all 0.2s; font-size: 0.75rem;
+    }
+    .task-check.done { background: var(--success); border-color: var(--success); color: white; }
+    .task-text { flex: 1; font-size: 0.88rem; }
+    .task-text.done { text-decoration: line-through; color: var(--gray-500); }
+
+    /* ---- GOALS ---- */
+    .goal-item { padding: 12px 0; border-bottom: 1px solid var(--gray-100); }
+    .goal-item:last-child { border-bottom: none; }
+    .goal-header { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+    .goal-text { font-size: 0.88rem; font-weight: 600; flex: 1; }
+    .progress-bar { height: 7px; background: var(--gray-100); border-radius: 4px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+    .goal-status {
+      font-size: 0.68rem; font-weight: 700; padding: 2px 8px;
+      border-radius: 20px; white-space: nowrap; flex-shrink: 0;
+    }
+    .gs-P { background: #EBF4FF; color: var(--primary); }
+    .gs-halfP { background: #FEFCBF; color: #744210; }
+    .gs-done { background: #F0FFF4; color: var(--success); }
+
+    /* ---- ISSUES ---- */
+    .issue-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 10px; margin-bottom: 6px;
+    }
+    .issue-item.high { background: #FFF5F5; border-left: 3px solid #FC8181; }
+    .issue-item.medium { background: #FFFAF0; border-left: 3px solid #F6AD55; }
+    .issue-item.low { background: #F0FFF4; border-left: 3px solid #68D391; }
+
+    /* ---- BUTTONS ---- */
+    .btn {
+      padding: 10px 18px; border-radius: 10px;
+      border: none; font-size: 0.88rem; font-weight: 700;
+      cursor: pointer; transition: all 0.15s; display: inline-flex;
+      align-items: center; gap: 6px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--navy); }
+    .btn-success { background: var(--success); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+    .btn-ghost { background: var(--gray-100); color: var(--gray-700); }
+    .btn-gold { background: var(--gold); color: var(--navy); }
+    .btn-sm { padding: 6px 12px; font-size: 0.78rem; border-radius: 8px; }
+    .btn-full { width: 100%; justify-content: center; }
+    .btn-row { display: flex; gap: 8px; margin-top: 14px; }
+
+    /* ---- INPUTS ---- */
+    .input {
+      width: 100%; padding: 10px 12px;
+      border: 1.5px solid var(--gray-200); border-radius: 10px;
+      font-size: 0.88rem; outline: none; transition: border 0.2s;
+      font-family: inherit;
+    }
+    .input:focus { border-color: var(--primary); }
+    .input-label { font-size: 0.78rem; font-weight: 700; color: var(--gray-700); margin-bottom: 5px; display: block; }
+    .input-group { margin-bottom: 12px; }
+
+    /* ---- MEMBER ROWS ---- */
+    .member-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--gray-100); }
+    .member-row:last-child { border-bottom: none; }
+    .member-avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      color: white; display: flex; align-items: center;
+      justify-content: center; font-weight: 800; font-size: 0.82rem;
+      flex-shrink: 0;
+    }
+    .member-name { font-weight: 700; font-size: 0.88rem; }
+    .member-text { font-size: 0.82rem; color: var(--gray-500); margin-top: 1px; }
+
+    /* ---- TABS ---- */
+    .tab-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; margin-bottom: 12px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .tab-bar::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      padding: 6px 14px; border-radius: 20px;
+      border: 1.5px solid var(--gray-200); background: white;
+      font-size: 0.78rem; font-weight: 700; cursor: pointer;
+      white-space: nowrap; color: var(--gray-500); transition: all 0.15s;
+    }
+    .tab-btn.active { color: white; }
+
+    /* ---- STEP INDICATOR ---- */
+    .step-indicator { display: flex; gap: 5px; justify-content: center; padding: 12px 0 6px; }
+    .step-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gray-200); transition: all 0.25s; }
+    .step-dot.done { background: var(--success); }
+    .step-dot.active { background: var(--primary); width: 22px; border-radius: 4px; }
+    .step-header {
+      text-align: center; padding: 16px 12px;
+      background: var(--primary-light); border-radius: 14px; margin-bottom: 14px;
+    }
+    .step-number { font-size: 0.72rem; color: var(--primary); font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; }
+    .step-title { font-size: 1.3rem; font-weight: 800; color: var(--navy); margin-top: 4px; }
+    .step-hint { font-size: 0.8rem; color: var(--gray-500); margin-top: 4px; }
+
+    /* ---- FACILITATOR SCRIPT ---- */
+    .facilitator-script {
+      background: #EBF4FF; border: 1px solid #BEE3F8;
+      border-radius: 10px; padding: 12px 14px; margin-bottom: 12px;
+      font-size: 0.84rem; color: var(--navy); line-height: 1.55;
+    }
+    .script-label { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--primary); margin-bottom: 4px; }
+
+    /* ---- ATTENDEE CHIPS ---- */
+    .attendee-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+    .attendee-chip {
+      padding: 5px 12px; border-radius: 20px;
+      font-size: 0.75rem; font-weight: 700; cursor: pointer;
+      color: white; opacity: 0.38; transition: opacity 0.2s;
+      border: 2px solid transparent; user-select: none;
+    }
+    .attendee-chip.selected { opacity: 1; }
+
+    /* ---- EMPTY STATE ---- */
+    .empty-state { text-align: center; padding: 28px 16px; color: var(--gray-500); }
+    .empty-icon { font-size: 2.5rem; margin-bottom: 8px; }
+    .empty-title { font-weight: 700; margin-bottom: 4px; }
+
+    /* ---- HISTORY ---- */
+    .history-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 0; border-bottom: 1px solid var(--gray-100); cursor: pointer;
+    }
+    .history-item:last-child { border-bottom: none; }
+    .history-num { font-weight: 800; font-size: 1.05rem; color: var(--primary); }
+    .history-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
+
+    /* ---- SECTION LABEL ---- */
+    .section-label {
+      font-size: 0.63rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--gray-500); padding: 8px 0 4px;
+    }
+
+    /* ---- ADD ROW ---- */
+    .add-row { display: flex; gap: 8px; margin-top: 10px; }
+    .add-row .input { flex: 1; }
+
+    /* ---- SEVERITY BTNS ---- */
+    .severity-btn {
+      padding: 5px 12px; border-radius: 20px; border: 1.5px solid;
+      font-size: 0.75rem; font-weight: 700; cursor: pointer;
+      transition: opacity 0.2s; background: white;
+    }
+    .sev-high { border-color: #FC8181; color: var(--danger); }
+    .sev-medium { border-color: #F6AD55; color: var(--warning); }
+    .sev-low { border-color: #68D391; color: var(--success); }
+
+    /* ---- TOAST ---- */
+    .toast {
+      position: fixed; bottom: calc(var(--nav-h) + 12px);
+      left: 50%; transform: translateX(-50%) translateY(80px);
+      background: #1A202C; color: white; padding: 10px 22px;
+      border-radius: 24px; font-size: 0.85rem; font-weight: 700;
+      z-index: 200; transition: transform 0.3s; white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ---- WIN BANNER ---- */
+    .win-banner {
+      background: linear-gradient(135deg, #F6AD55, #E53E3E);
+      color: white; border-radius: 12px; padding: 14px;
+      text-align: center; margin-bottom: 10px;
+    }
+
+    /* ---- RESPONSIVE ---- */
+    @media (min-width: 640px) {
+      .section { max-width: 640px; margin: 0 auto; }
+      .stats-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (min-width: 900px) {
+      .app-nav { max-width: 640px; left: 50%; right: auto; width: 640px; transform: translateX(-50%); border-left: 1px solid var(--gray-200); border-right: 1px solid var(--gray-200); }
+    }
+
+    /* ---- ATTENDANCE TOGGLE ---- */
+    .attend-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px; background: white; border-radius: 12px;
+      margin-bottom: 8px; cursor: pointer;
+      border: 2px solid var(--gray-200); transition: border-color 0.2s;
+    }
+    .attend-row.present { border-color: currentColor; }
+    .attend-check { margin-left: auto; font-size: 1.2rem; }
+  </style>
+</head>
+<body>
+
+<header class="app-header">
+  <div>
+    <div class="header-logo">🏠 Allen Family</div>
+    <div class="header-subtitle">Est. 2026 · Family Meetings</div>
+  </div>
+  <div class="header-date" id="headerDate"></div>
+</header>
+
+<main class="app-main">
+
+  <!-- ========== DASHBOARD ========== -->
+  <div class="section active" id="section-dashboard">
+
+    <div class="mission-box">
+      <div class="mission-label">⭐ Our 2026 Mission</div>
+      <div class="mission-text">The Allen Family lives with intention, unity, and discipline. We operate our home with structure and purpose, steward our assets wisely, stay organized and aligned, and invest in meaningful connection. Through strategic action and shared responsibility, we build stability, wealth, and legacy for generations to come.</div>
+    </div>
+
+    <div class="stats-grid" id="dashStats"></div>
+
+    <div class="card">
+      <div class="card-title">🏆 Latest Wins</div>
+      <div id="dashWins"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">✅ Open Tasks</div>
+      <div id="dashTasks"></div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="navigate('tasks')">View all tasks →</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⚠️ Active Issues</div>
+      <div id="dashIssues"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎯 Goals at a Glance</div>
+      <div id="dashGoals"></div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="navigate('goals')">View all goals →</button>
+    </div>
+
+  </div>
+
+  <!-- ========== RUN MEETING ========== -->
+  <div class="section" id="section-run">
+    <div id="runnerContent"></div>
+  </div>
+
+  <!-- ========== TASKS ========== -->
+  <div class="section" id="section-tasks">
+    <div class="tab-bar" id="taskFilterBar"></div>
+    <div id="tasksList"></div>
+    <div class="card">
+      <div class="card-title">➕ Add Task</div>
+      <div class="input-group">
+        <input type="text" class="input" id="newTaskText" placeholder="Describe the task...">
+      </div>
+      <div class="input-group">
+        <label class="input-label">Assign to:</label>
+        <div class="attendee-chips" id="newTaskWho"></div>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="addNewTask()">Add Task</button>
+    </div>
+  </div>
+
+  <!-- ========== GOALS ========== -->
+  <div class="section" id="section-goals">
+    <div class="card">
+      <div class="card-title">🎯 90-Day Goals</div>
+      <div id="goalsList"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">➕ Add Goal</div>
+      <div class="input-group">
+        <input type="text" class="input" id="newGoalText" placeholder="Describe the goal...">
+      </div>
+      <div class="input-group">
+        <label class="input-label">Owner(s):</label>
+        <div class="attendee-chips" id="newGoalWho"></div>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="addNewGoal()">Add Goal</button>
+    </div>
+  </div>
+
+  <!-- ========== HISTORY ========== -->
+  <div class="section" id="section-history">
+    <div class="card" id="historyCard">
+      <div class="card-title">📋 All Meetings</div>
+      <div id="historyList"></div>
+    </div>
+    <div id="meetingDetail" style="display:none"></div>
+  </div>
+
+</main>
+
+<!-- Bottom Nav -->
+<nav class="app-nav">
+  <button class="nav-item active" onclick="navigate('dashboard')" id="nav-dashboard">
+    <span class="nav-icon">🏠</span>Home
+  </button>
+  <button class="nav-item" onclick="navigate('run')" id="nav-run">
+    <span class="nav-icon">▶️</span>Meeting
+  </button>
+  <button class="nav-item" onclick="navigate('tasks')" id="nav-tasks">
+    <span class="nav-icon">✅</span>Tasks
+  </button>
+  <button class="nav-item" onclick="navigate('goals')" id="nav-goals">
+    <span class="nav-icon">🎯</span>Goals
+  </button>
+  <button class="nav-item" onclick="navigate('history')" id="nav-history">
+    <span class="nav-icon">📋</span>History
+  </button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+//  DATA
+// ============================================================
+const MEMBERS = [
+  { id: 'IA', name: 'Idris',    color: '#4299E1' },
+  { id: 'DA', name: "D'Aydra", color: '#9F7AEA' },
+  { id: 'AA', name: 'Ataya',   color: '#E53E3E' },
+  { id: 'ZA', name: 'Zara',    color: '#38A169' },
+  { id: 'JA', name: 'Jonathan',color: '#DD6B20' },
+];
+
+const SEED = {
+  version: 2,
+  goals: [
+    { id:'g1',  text:'Home fixes & repairs',                    who:['JA','IA'], status:'P',  progress:20 },
+    { id:'g2',  text:'Financially be in a different place',     who:['IA'],      status:'P',  progress:15 },
+    { id:'g3',  text:'Get a job',                               who:['AA'],      status:'P',  progress:10 },
+    { id:'g4',  text:'Improve Communication & Self-Awareness',  who:['ZA','AA'], status:'P',  progress:25 },
+    { id:'g5',  text:'Complete CIA Checklist',                  who:['ZA'],      status:'P',  progress:30 },
+    { id:'g6',  text:'Find a new job',                          who:['DA','IA'], status:'P',  progress:20 },
+    { id:'g7',  text:'Tackle basement laundry',                 who:['AA'],      status:'P',  progress:10 },
+    { id:'g8',  text:'Figure out outings schedule',             who:['ZA'],      status:'P',  progress:5  },
+    { id:'g9',  text:'Find a family activity',                  who:['DA','IA'], status:'halfP', progress:40 },
+    { id:'g10', text:'Box truck plan',                          who:['JA'],      status:'P',  progress:10 },
+    { id:'g11', text:'Complete Food Works Program',             who:['ZA'],      status:'P',  progress:15 },
+  ],
+  tasks: [
+    { id:'t1', text:'Get littles involved in extracurriculars', who:['DA','JA'], done:false, mtg:9  },
+    { id:'t2', text:'See something, DO something!',             who:['ALL'],     done:false, mtg:8  },
+    { id:'t3', text:'Get new shower liner + rings/clasps',      who:['ZA'],      done:false, mtg:8  },
+    { id:'t4', text:'Front stairs in need of repair',           who:['JA'],      done:false, mtg:9  },
+    { id:'t5', text:'Shower soap dispenser mounting',           who:['IA'],      done:false, mtg:9  },
+    { id:'t6', text:'Visual Task List',                         who:['ALL'],     done:false, mtg:10 },
+    { id:'t7', text:'1x/month Pinterest family night',          who:['ALL'],     done:false, mtg:10 },
+    { id:'t8', text:'New dog brush',                            who:['AA'],      done:false, mtg:10 },
+    { id:'t9', text:'Exhaust repair',                           who:['IA'],      done:false, mtg:10 },
+  ],
+  issues: [
+    { id:'i1', text:'Ataya — situation needs follow-up',    severity:'high',   resolved:false },
+    { id:'i2', text:'Home organization (general)',           severity:'medium', resolved:false },
+    { id:'i3', text:'Littles — needs family attention',     severity:'high',   resolved:false },
+    { id:'i4', text:'Communication — ongoing concern',      severity:'medium', resolved:false },
+    { id:'i5', text:'Deferred maintenance backlog',         severity:'medium', resolved:false },
+    { id:'i6', text:'Dryer issue',                          severity:'low',    resolved:false },
+  ],
+  meetings: [
+    {
+      id:'m10', number:10, date:'2026-03-29',
+      attendees:['IA','DA','AA','ZA','JA'],
+      wins:[
+        { who:'IA', text:'No juicing, completed home project' },
+        { who:'AA', text:'Heard back from DDA' },
+        { who:'ZA', text:'Went to accepted students day' },
+        { who:'JA', text:'4-day drill, looking for job by 4/13' },
+        { who:'DA', text:'Attended accepted students day, took PTO 3/30, girls on spring break' },
+      ],
+      newTaskIds:['t6','t7','t8'],
+      resolvedTasks:['Review Pinterest Boards for Home Org','Add general updates to mtg'],
+      notes:''
+    },
+    {
+      id:'m11', number:11, date:'2026-04-05',
+      attendees:['IA','DA','AA','ZA','JA'],
+      wins:[], newTaskIds:[], resolvedTasks:[], notes:''
+    }
+  ]
+};
+
+// Load or seed
+let data = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem('allenFam_v2'));
+    if (saved && saved.version === 2) return saved;
+  } catch(e) {}
+  return JSON.parse(JSON.stringify(SEED));
+})();
+
+// State
+let currentNav = 'dashboard';
+let taskFilter = 'ALL';
+let runnerStep = 0;
+let runnerMeeting = null;
+let currentSeverity = 'high';
+
+// Meeting runner steps
+const STEPS = [
+  { id:'open',      icon:'🎉', title:'Open Meeting',         hint:"Who's in the room today?" },
+  { id:'wins',      icon:'🏆', title:'Wins & Updates',       hint:'Go around — everyone shares something' },
+  { id:'oldtasks',  icon:'🔄', title:'Review Old Tasks',      hint:'Check off what got done!' },
+  { id:'newtasks',  icon:'📋', title:'New Tasks',             hint:'Anything new to add?' },
+  { id:'goals',     icon:'🎯', title:'90-Day Goals Check-In', hint:'How are we tracking?' },
+  { id:'issues',    icon:'⚠️', title:'Issues & Concerns',    hint:'What needs to be addressed?' },
+  { id:'close',     icon:'🙌', title:'Close Meeting',         hint:"Celebrate and wrap up!" },
+];
+
+// ============================================================
+//  HELPERS
+// ============================================================
+function save() { localStorage.setItem('allenFam_v2', JSON.stringify(data)); }
+
+function getMember(id) { return MEMBERS.find(m => m.id === id) || { id, name:id, color:'#718096' }; }
+
+function badge(who) {
+  if (who === 'ALL') return `<span class="member-badge" style="background:#4A5568">ALL</span>`;
+  const m = getMember(who);
+  return `<span class="member-badge" style="background:${m.color}">${m.name}</span>`;
+}
+
+function badges(arr) {
+  if (!arr || !arr.length) return '';
+  if (arr.includes('ALL')) return badge('ALL');
+  return arr.map(badge).join(' ');
+}
+
+function fmt(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr + 'T12:00:00');
+  return d.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric', year:'numeric' });
+}
+
+function fmtShort(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr + 'T12:00:00');
+  return d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+}
+
+function uid() { return '_' + Math.random().toString(36).substr(2,9); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function progressColor(pct) {
+  if (pct >= 70) return '#38A169';
+  if (pct >= 40) return '#DD6B20';
+  return '#4299E1';
+}
+
+// ============================================================
+//  NAVIGATION
+// ============================================================
+function navigate(to) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('section-' + to).classList.add('active');
+  document.getElementById('nav-' + to).classList.add('active');
+  currentNav = to;
+  if (to === 'dashboard') renderDashboard();
+  if (to === 'tasks')     renderTasks();
+  if (to === 'goals')     renderGoals();
+  if (to === 'history')   renderHistory();
+  if (to === 'run')       initRunner();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ============================================================
+//  DASHBOARD
+// ============================================================
+function renderDashboard() {
+  const today = new Date();
+  document.getElementById('headerDate').textContent = today.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
+
+  const openTasks  = data.tasks.filter(t => !t.done).length;
+  const openIssues = data.issues.filter(i => !i.resolved).length;
+  const mtgCount   = data.meetings.length;
+
+  document.getElementById('dashStats').innerHTML = `
+    <div class="stat-card"><div class="stat-number">${mtgCount}</div><div class="stat-label">Meetings</div></div>
+    <div class="stat-card"><div class="stat-number" style="color:var(--warning)">${openTasks}</div><div class="stat-label">Open Tasks</div></div>
+    <div class="stat-card"><div class="stat-number" style="color:var(--danger)">${openIssues}</div><div class="stat-label">Issues</div></div>
+  `;
+
+  // Latest wins
+  const lastMtg = data.meetings[data.meetings.length - 1];
+  const wins = lastMtg?.wins || [];
+  document.getElementById('dashWins').innerHTML = wins.length
+    ? wins.map(w => `
+        <div class="member-row">
+          <div class="member-avatar" style="background:${getMember(w.who).color}">${w.who}</div>
+          <div><div class="member-name">${getMember(w.who).name}</div><div class="member-text">${w.text}</div></div>
+        </div>`).join('')
+    : `<div class="empty-state" style="padding:10px 0"><div>No wins logged yet — start a meeting! 🚀</div></div>`;
+
+  // Open tasks (first 5)
+  const open5 = data.tasks.filter(t => !t.done).slice(0, 5);
+  document.getElementById('dashTasks').innerHTML = open5.length
+    ? open5.map(t => taskItemHTML(t, 'renderDashboard()')).join('')
+    : `<div class="empty-state" style="padding:8px 0">All tasks complete! 🎉</div>`;
+
+  // Issues
+  const activeIssues = data.issues.filter(i => !i.resolved);
+  document.getElementById('dashIssues').innerHTML = activeIssues.length
+    ? activeIssues.map(i => `
+        <div class="issue-item ${i.severity}">
+          <span>${i.severity==='high'?'🔴':i.severity==='medium'?'🟡':'🟢'}</span>
+          <span style="flex:1;font-size:0.85rem">${i.text}</span>
+          <button class="btn btn-sm btn-ghost" onclick="resolveIssue('${i.id}')">Resolve</button>
+        </div>`).join('')
+    : `<div class="member-text" style="padding:8px 0">No active issues 👏</div>`;
+
+  // Goals preview (first 4)
+  const activeGoals = data.goals.filter(g => g.status !== 'done').slice(0, 4);
+  document.getElementById('dashGoals').innerHTML = activeGoals.map(g => `
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--gray-100)">
+      <div style="flex:1">
+        <div style="font-size:0.82rem;font-weight:600;margin-bottom:4px">${g.text}</div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width:${g.progress}%;background:${progressColor(g.progress)}"></div>
+        </div>
+      </div>
+      <span style="font-size:0.75rem;color:var(--gray-500);min-width:36px;text-align:right">${g.progress}%</span>
+    </div>`).join('');
+}
+
+function resolveIssue(id) {
+  const i = data.issues.find(i => i.id === id);
+  if (i) { i.resolved = true; save(); renderDashboard(); showToast('Issue resolved ✅'); }
+}
+
+function toggleTask(id, cb) {
+  const t = data.tasks.find(t => t.id === id);
+  if (!t) return;
+  t.done = !t.done; save();
+  showToast(t.done ? 'Task complete! 🎉' : 'Task re-opened');
+  if (cb) eval(cb);
+}
+
+function taskItemHTML(t, refreshFn) {
+  return `
+    <div class="task-item">
+      <div class="task-check ${t.done?'done':''}" onclick="toggleTask('${t.id}','${refreshFn}')">${t.done?'✓':''}</div>
+      <span class="task-text ${t.done?'done':''}" style="flex:1">${t.text}</span>
+      <div>${badges(t.who)}</div>
+    </div>`;
+}
+
+// ============================================================
+//  TASKS
+// ============================================================
+function renderTasks() {
+  // Filter chips
+  document.getElementById('taskFilterBar').innerHTML =
+    [{ id:'ALL', name:'Everyone', color:'#4A5568' }, ...MEMBERS]
+    .map(m => {
+      const active = taskFilter === m.id;
+      return `<button class="tab-btn ${active?'active':''}"
+        style="${active?`background:${m.color};border-color:${m.color};`:'color:'+m.color+';border-color:'+m.color+';'}"
+        onclick="taskFilter='${m.id}';renderTasks()">${m.name||m.id}</button>`;
+    }).join('');
+
+  // Who picker for new task
+  document.getElementById('newTaskWho').innerHTML = MEMBERS.map(m =>
+    `<div class="attendee-chip selected" id="nt_${m.id}" style="background:${m.color}" onclick="toggleChip('nt_${m.id}')">${m.name}</div>`
+  ).join('');
+
+  const filtered = taskFilter === 'ALL'
+    ? data.tasks
+    : data.tasks.filter(t => t.who && (t.who.includes(taskFilter) || t.who.includes('ALL')));
+
+  const open = filtered.filter(t => !t.done);
+  const done = filtered.filter(t => t.done);
+
+  document.getElementById('tasksList').innerHTML = `
+    <div class="card">
+      <div class="card-title">Open Tasks (${open.length})</div>
+      ${open.length ? open.map(t => fullTaskHTML(t)).join('') : '<div class="empty-state" style="padding:10px 0">No open tasks here! 🙌</div>'}
+      ${done.length ? `
+        <div class="section-label" style="margin-top:10px">Completed (${done.length})</div>
+        ${done.map(t => fullTaskHTML(t)).join('')}
+      ` : ''}
+    </div>`;
+}
+
+function fullTaskHTML(t) {
+  return `
+    <div class="task-item">
+      <div class="task-check ${t.done?'done':''}" onclick="toggleTask('${t.id}','renderTasks()')">${t.done?'✓':''}</div>
+      <span class="task-text ${t.done?'done':''}" style="flex:1">${t.text}</span>
+      <div style="display:flex;gap:4px;align-items:center">
+        ${badges(t.who)}
+        <button onclick="deleteTask('${t.id}')" style="border:none;background:none;color:#CBD5E0;cursor:pointer;padding:2px 6px;font-size:1rem">×</button>
+      </div>
+    </div>`;
+}
+
+function toggleChip(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('selected');
+}
+
+function getSelectedChips(prefix) {
+  return MEMBERS.filter(m => document.getElementById(prefix+m.id)?.classList.contains('selected')).map(m => m.id);
+}
+
+function addNewTask() {
+  const text = document.getElementById('newTaskText').value.trim();
+  if (!text) { showToast('Please enter a task'); return; }
+  const who = getSelectedChips('nt_');
+  data.tasks.push({ id:'t'+uid(), text, who: who.length ? who : ['ALL'], done:false, mtg: data.meetings.length });
+  save();
+  document.getElementById('newTaskText').value = '';
+  renderTasks();
+  showToast('Task added ✅');
+}
+
+function deleteTask(id) {
+  data.tasks = data.tasks.filter(t => t.id !== id);
+  save(); renderTasks(); showToast('Task removed');
+}
+
+// ============================================================
+//  GOALS
+// ============================================================
+function renderGoals() {
+  document.getElementById('newGoalWho').innerHTML = MEMBERS.map(m =>
+    `<div class="attendee-chip" id="ng_${m.id}" style="background:${m.color}" onclick="toggleChip('ng_${m.id}')">${m.name}</div>`
+  ).join('');
+
+  const active = data.goals.filter(g => g.status !== 'done');
+  const done   = data.goals.filter(g => g.status === 'done');
+
+  document.getElementById('goalsList').innerHTML =
+    [...active, ...done].map(g => goalHTML(g)).join('') ||
+    '<div class="empty-state"><div class="empty-icon">🎯</div><div class="empty-title">No goals yet</div></div>';
+}
+
+function goalHTML(g) {
+  const pct = g.progress || 0;
+  const statusMap = { 'P':'In Progress', 'halfP':'Halfway', 'done':'Done ✅' };
+  const classMap  = { 'P':'gs-P', 'halfP':'gs-halfP', 'done':'gs-done' };
+  return `
+    <div class="goal-item">
+      <div class="goal-header">
+        <div class="goal-text">${g.text}</div>
+        <span class="goal-status ${classMap[g.status]||'gs-P'}">${statusMap[g.status]||'In Progress'}</span>
+      </div>
+      <div style="margin-bottom:6px">${badges(g.who)}</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <div class="progress-bar" style="flex:1">
+          <div class="progress-fill" id="gb_${g.id}" style="width:${pct}%;background:${progressColor(pct)}"></div>
+        </div>
+        <span style="font-size:0.75rem;color:var(--gray-500);min-width:34px" id="gp_${g.id}">${pct}%</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" onclick="adjustGoal('${g.id}',-10)">−10%</button>
+        <button class="btn btn-ghost btn-sm" onclick="adjustGoal('${g.id}',10)">+10%</button>
+        <button class="btn btn-sm ${g.status==='done'?'btn-ghost':'btn-success'}" onclick="toggleGoalDone('${g.id}')">
+          ${g.status==='done'?'Re-open':'Mark Done 🎉'}
+        </button>
+        <button class="btn btn-ghost btn-sm" onclick="deleteGoal('${g.id}')">Remove</button>
+      </div>
+    </div>`;
+}
+
+function adjustGoal(id, delta) {
+  const g = data.goals.find(g => g.id === id);
+  if (!g) return;
+  g.progress = Math.max(0, Math.min(100, (g.progress||0) + delta));
+  save();
+  const bar = document.getElementById('gb_'+id);
+  const pct = document.getElementById('gp_'+id);
+  if (bar) { bar.style.width = g.progress+'%'; bar.style.background = progressColor(g.progress); }
+  if (pct) pct.textContent = g.progress+'%';
+}
+
+function toggleGoalDone(id) {
+  const g = data.goals.find(g => g.id === id);
+  if (!g) return;
+  g.status = g.status === 'done' ? 'P' : 'done';
+  if (g.status === 'done') g.progress = 100;
+  save(); renderGoals();
+  showToast(g.status === 'done' ? '🎉 Goal complete!' : 'Goal re-opened');
+}
+
+function deleteGoal(id) {
+  data.goals = data.goals.filter(g => g.id !== id);
+  save(); renderGoals(); showToast('Goal removed');
+}
+
+function addNewGoal() {
+  const text = document.getElementById('newGoalText').value.trim();
+  if (!text) { showToast('Please enter a goal'); return; }
+  const who = getSelectedChips('ng_');
+  data.goals.push({ id:'g'+uid(), text, who, status:'P', progress:0 });
+  save();
+  document.getElementById('newGoalText').value = '';
+  renderGoals();
+  showToast('Goal added 🎯');
+}
+
+// ============================================================
+//  HISTORY
+// ============================================================
+function renderHistory() {
+  document.getElementById('meetingDetail').style.display = 'none';
+  document.getElementById('historyCard').style.display = 'block';
+  const meetings = [...data.meetings].reverse();
+  document.getElementById('historyList').innerHTML = meetings.length
+    ? meetings.map(m => `
+        <div class="history-item" onclick="showDetail('${m.id}')">
+          <div>
+            <div><span class="history-num">Mtg #${m.number}</span> <span style="color:var(--gray-500);font-size:0.82rem">· ${fmtShort(m.date)}</span></div>
+            <div class="history-tags">${(m.attendees||[]).map(badge).join('')}</div>
+            <div style="font-size:0.72rem;color:var(--gray-500);margin-top:4px">
+              ${(m.wins||[]).length} wins · ${(m.newTaskIds||[]).length} new tasks · ${(m.resolvedTasks||[]).length} completed
+            </div>
+          </div>
+          <span style="color:var(--gray-200);font-size:1.4rem;margin-left:8px">›</span>
+        </div>`).join('')
+    : '<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">No meetings yet</div><div>Run your first meeting to see history</div></div>';
+}
+
+function showDetail(id) {
+  const m = data.meetings.find(m => m.id === id);
+  if (!m) return;
+  document.getElementById('historyCard').style.display = 'none';
+  const det = document.getElementById('meetingDetail');
+  det.style.display = 'block';
+  det.innerHTML = `
+    <div class="card">
+      <button class="btn btn-ghost btn-sm" onclick="renderHistory()" style="margin-bottom:14px">← All Meetings</button>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+        <div style="width:48px;height:48px;background:var(--navy);border-radius:12px;display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:1rem">#${m.number}</div>
+        <div>
+          <div style="font-size:1.2rem;font-weight:800">Meeting #${m.number}</div>
+          <div style="color:var(--gray-500);font-size:0.82rem">${fmt(m.date)}</div>
+        </div>
+      </div>
+      <div class="section-label">Attendees</div>
+      <div class="attendee-chips" style="margin-bottom:14px">${(m.attendees||[]).map(badge).join('')}</div>
+      ${m.wins && m.wins.length ? `
+        <div class="section-label">🏆 Wins & Updates</div>
+        ${m.wins.map(w => `
+          <div class="member-row">
+            <div class="member-avatar" style="background:${getMember(w.who).color}">${w.who}</div>
+            <div><div class="member-name">${getMember(w.who).name}</div><div class="member-text">${w.text}</div></div>
+          </div>`).join('')}
+      ` : ''}
+      ${m.resolvedTasks && m.resolvedTasks.length ? `
+        <div class="section-label" style="margin-top:10px">✅ Tasks Completed</div>
+        ${m.resolvedTasks.map(t => `<div class="task-item"><span style="color:var(--success);font-size:1rem">✓</span><span class="task-text done">${t}</span></div>`).join('')}
+      ` : ''}
+      ${m.notes ? `<div class="section-label" style="margin-top:10px">Notes</div><div class="member-text" style="line-height:1.6">${m.notes}</div>` : ''}
+    </div>`;
+  det.scrollIntoView({ behavior:'smooth' });
+}
+
+// ============================================================
+//  MEETING RUNNER
+// ============================================================
+function initRunner() {
+  runnerStep = 0;
+  runnerMeeting = {
+    id: 'm'+uid(),
+    number: data.meetings.length + 1,
+    date: new Date().toISOString().split('T')[0],
+    attendees: MEMBERS.map(m => m.id),
+    wins: [],
+    newTaskIds: [],
+    _newTaskItems: [],
+    resolvedTasks: [],
+    notes: ''
+  };
+  renderRunner();
+}
+
+function renderRunner() {
+  const step = STEPS[runnerStep];
+  const dots = STEPS.map((_,i) =>
+    `<div class="step-dot ${i<runnerStep?'done':i===runnerStep?'active':''}"></div>`).join('');
+
+  let content = buildStepContent(step.id);
+
+  document.getElementById('runnerContent').innerHTML = `
+    <div class="step-indicator">${dots}</div>
+    <div class="step-header">
+      <div class="step-number">Step ${runnerStep+1} of ${STEPS.length}</div>
+      <div class="step-title">${step.icon} ${step.title}</div>
+      <div class="step-hint">${step.hint}</div>
+    </div>
+    ${content}
+    <div class="btn-row">
+      ${runnerStep > 0 ? `<button class="btn btn-outline" onclick="runnerBack()">← Back</button>` : ''}
+      ${runnerStep < STEPS.length - 1
+        ? `<button class="btn btn-primary" style="flex:1" onclick="runnerNext()">Next →</button>`
+        : ''}
+    </div>
+    <div style="height:16px"></div>`;
+}
+
+function buildStepContent(stepId) {
+  if (stepId === 'open') {
+    return `
+      <div class="facilitator-script"><div class="script-label">🎤 Say to the family</div>
+      "Welcome everyone! Today is ${new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}. Let's start Meeting #${runnerMeeting.number}. Who's with us today?"</div>
+      <div class="card">
+        <div class="card-title">Mark who's attending</div>
+        ${MEMBERS.map(m => `
+          <div class="attend-row ${runnerMeeting.attendees.includes(m.id)?'present':''}"
+               id="att_${m.id}"
+               style="${runnerMeeting.attendees.includes(m.id)?`border-color:${m.color};color:${m.color}`:'color:var(--gray-500)'}"
+               onclick="toggleAttendee('${m.id}')">
+            <div class="member-avatar" style="background:${m.color}">${m.id}</div>
+            <div class="member-name">${m.name}</div>
+            <div class="attend-check">${runnerMeeting.attendees.includes(m.id)?'✅':'⬜'}</div>
+          </div>`).join('')}
+      </div>`;
+  }
+
+  if (stepId === 'wins') {
+    return `
+      <div class="facilitator-script"><div class="script-label">🎤 Say to the family</div>
+      "Let's go around and each share one win or update from the past week. Who wants to start?"</div>
+      ${runnerMeeting.attendees.map(id => {
+        const m = getMember(id);
+        const existing = runnerMeeting.wins.find(w => w.who === id);
+        return `
+          <div class="card">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+              <div class="member-avatar" style="background:${m.color}">${m.id}</div>
+              <div class="member-name">${m.name}'s Win / Update</div>
+            </div>
+            <textarea class="input" rows="2" id="win_${id}" placeholder="What's your win or update?">${existing?existing.text:''}</textarea>
+          </div>`;
+      }).join('')}`;
+  }
+
+  if (stepId === 'oldtasks') {
+    const open = data.tasks.filter(t => !t.done);
+    return `
+      <div class="facilitator-script"><div class="script-label">🎤 Say to the family</div>
+      "Let's review our open tasks. Check off anything that got done since our last meeting!"</div>
+      <div class="card">
+        <div class="card-title">Open Tasks — tap to mark complete</div>
+        ${open.length ? open.map(t => `
+          <div class="task-item" id="ot_${t.id}">
+            <div class="task-check" id="otc_${t.id}" onclick="runnerToggleTask('${t.id}')">${''}</div>
+            <span class="task-text" id="ott_${t.id}" style="flex:1">${t.text}</span>
+            <div>${badges(t.who)}</div>
+          </div>`).join('')
+        : '<div class="member-text" style="padding:8px 0">All tasks cleared! 🎉</div>'}
+      </div>`;
+  }
+
+  if (stepId === 'newtasks') {
+    return `
+      <div class="facilitator-script"><div class="script-label">🎤 Say to the family</div>
+      "Any new tasks that came up? Add them now and assign to the right person!"</div>
+      <div class="card">
+        <div class="card-title">New Tasks Added This Meeting</div>
+        <div id="runnerTaskList">
+          ${runnerMeeting._newTaskItems.map(t => `
+            <div class="task-item">
+              <span style="font-size:1rem">📌</span>
+              <span class="task-text" style="flex:1">${t.text}</span>
+              ${badges(t.who)}
+            </div>`).join('')}
+        </div>
+        <div class="add-row" style="margin-top:12px">
+          <input type="text" class="input" id="rtInput" placeholder="New task..." onkeydown="if(event.key==='Enter')addRunnerTask()">
+          <button class="btn btn-primary btn-sm" onclick="addRunnerTask()">Add</button>
+        </div>
+        <div class="input-group" style="margin-top:10px">
+          <label class="input-label">Assign to:</label>
+          <div class="attendee-chips">
+            ${MEMBERS.map(m => `<div class="attendee-chip selected" id="rw_${m.id}" style="background:${m.color}" onclick="toggleChip('rw_${m.id}')">${m.name}</div>`).join('')}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  if (stepId === 'goals') {
+    const active = data.goals.filter(g => g.status !== 'done');
+    return `
+      <div class="facilitator-script"><div class="script-label">🎤 Say to the family</div>
+      "Let's check in on our 90-day goals. Where are we at? Any progress to celebrate?"</div>
+      <div class="card">
+        <div class="card-title">90-Day Goals</div>
+        ${active.map(g => `
+          <div class="goal-item">
+            <div class="goal-header">
+              <div class="goal-text">${g.text}</div>
+            </div>
+            <div style="margin-bottom:6px">${badges(g.who)}</div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+              <div class="progress-bar" style="flex:1">
+                <div class="progress-fill" id="rgb_${g.id}" style="width:${g.progress||0}%;background:${progressColor(g.progress||0)}"></div>
+              </div>
+              <span style="font-size:0.75rem;min-width:34px;color:var(--gray-500)" id="rgp_${g.id}">${g.progress||0}%</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn btn-ghost btn-sm" onclick="runnerAdjustGoal('${g.id}',-10)">−10%</button>
+              <button class="btn btn-ghost btn-sm" onclick="runnerAdjustGoal('${g.id}',10)">+10%</button>
+              <button class="btn btn-success btn-sm" onclick="runnerGoalDone('${g.id}')">Done! 🎉</button>
+            </div>
+          </div>`).join('')}
+      </div>`;
+  }
+
+  if (stepId === 'issues') {
+    const active = data.issues.filter(i => !i.resolved);
+    return `
+      <div class="facilitator-script"><div class="script-label">🎤 Say to the family</div>
+      "Any concerns or issues we need to address as a family? This is a safe space."</div>
+      ${active.length ? `
+        <div class="card">
+          <div class="card-title">Active Issues</div>
+          ${active.map(i => `
+            <div class="issue-item ${i.severity}" id="iss_${i.id}">
+              <span>${i.severity==='high'?'🔴':i.severity==='medium'?'🟡':'🟢'}</span>
+              <span style="flex:1;font-size:0.85rem">${i.text}</span>
+              <button class="btn btn-sm btn-ghost" onclick="runnerResolve('${i.id}',this)">Resolve</button>
+            </div>`).join('')}
+        </div>` : ''}
+      <div class="card">
+        <div class="card-title">Add New Issue</div>
+        <div class="input-group">
+          <input type="text" class="input" id="riText" placeholder="Describe the issue...">
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:10px">
+          <button class="severity-btn sev-high" id="sb_high" onclick="setSev('high')" style="opacity:1">🔴 High</button>
+          <button class="severity-btn sev-medium" id="sb_medium" onclick="setSev('medium')" style="opacity:0.4">🟡 Medium</button>
+          <button class="severity-btn sev-low" id="sb_low" onclick="setSev('low')" style="opacity:0.4">🟢 Low</button>
+        </div>
+        <button class="btn btn-outline btn-full" onclick="addRunnerIssue()">Add Issue</button>
+      </div>`;
+  }
+
+  if (stepId === 'close') {
+    const newCount = runnerMeeting._newTaskItems.length;
+    const winCount = runnerMeeting.wins.length;
+    return `
+      <div style="text-align:center;padding:20px 0 10px">
+        <div style="font-size:3.5rem">🙌</div>
+        <div style="font-size:1.4rem;font-weight:900;color:var(--navy);margin:10px 0 4px">Another great meeting!</div>
+        <div style="color:var(--gray-500);font-size:0.85rem">Meeting #${runnerMeeting.number} · ${fmt(runnerMeeting.date)}</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Meeting Summary</div>
+        ${[
+          ['Attendees', `${runnerMeeting.attendees.length} family members`],
+          ['Wins shared', `${winCount}`],
+          ['New tasks added', `${newCount}`],
+          ['Tasks resolved', `${runnerMeeting.resolvedTasks.length}`],
+        ].map(([k,v]) => `
+          <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--gray-100)">
+            <span style="color:var(--gray-500)">${k}</span>
+            <span style="font-weight:700">${v}</span>
+          </div>`).join('')}
+      </div>
+      <div class="card">
+        <div class="card-title">Final Notes</div>
+        <textarea class="input" rows="3" id="runnerNotes" placeholder="Any final notes for this meeting..."></textarea>
+      </div>
+      <div class="facilitator-script"><div class="script-label">🎤 Say to close</div>
+      "That's a wrap on Meeting #${runnerMeeting.number}! Great job everyone. Remember: we build this family together, one week at a time."</div>
+      <button class="btn btn-success btn-full" style="margin-top:4px;padding:14px" onclick="saveMeeting()">💾 Save & Finish Meeting</button>`;
+  }
+
+  return '';
+}
+
+// Runner helpers
+function toggleAttendee(id) {
+  const el = document.getElementById('att_'+id);
+  const m = getMember(id);
+  if (runnerMeeting.attendees.includes(id)) {
+    runnerMeeting.attendees = runnerMeeting.attendees.filter(a => a !== id);
+    if (el) { el.style.borderColor='var(--gray-200)'; el.style.color='var(--gray-500)'; el.querySelector('.attend-check').textContent='⬜'; }
+  } else {
+    runnerMeeting.attendees.push(id);
+    if (el) { el.style.borderColor=m.color; el.style.color=m.color; el.querySelector('.attend-check').textContent='✅'; }
+  }
+}
+
+function runnerToggleTask(id) {
+  const check = document.getElementById('otc_'+id);
+  const text  = document.getElementById('ott_'+id);
+  const t = data.tasks.find(t => t.id === id);
+  if (!t) return;
+  t.done = !t.done; save();
+  if (t.done) {
+    check.classList.add('done'); check.textContent='✓';
+    text.classList.add('done');
+    runnerMeeting.resolvedTasks.push(t.text);
+    showToast('Task complete! 🎉');
+  } else {
+    check.classList.remove('done'); check.textContent='';
+    text.classList.remove('done');
+    runnerMeeting.resolvedTasks = runnerMeeting.resolvedTasks.filter(r => r !== t.text);
+  }
+}
+
+function addRunnerTask() {
+  const text = document.getElementById('rtInput')?.value?.trim();
+  if (!text) return;
+  const who = MEMBERS.filter(m => document.getElementById('rw_'+m.id)?.classList.contains('selected')).map(m => m.id);
+  const task = { id:'t'+uid(), text, who: who.length?who:['ALL'], done:false, mtg:runnerMeeting.number };
+  data.tasks.push(task);
+  runnerMeeting._newTaskItems.push(task);
+  runnerMeeting.newTaskIds.push(task.id);
+  save();
+  document.getElementById('rtInput').value = '';
+  const container = document.getElementById('runnerTaskList');
+  if (container) {
+    const div = document.createElement('div');
+    div.className = 'task-item';
+    div.innerHTML = `<span style="font-size:1rem">📌</span><span class="task-text" style="flex:1">${text}</span>${badges(who)}`;
+    container.appendChild(div);
+  }
+  showToast('Task added!');
+}
+
+function runnerAdjustGoal(id, delta) {
+  const g = data.goals.find(g => g.id === id);
+  if (!g) return;
+  g.progress = Math.max(0, Math.min(100, (g.progress||0) + delta));
+  save();
+  const bar = document.getElementById('rgb_'+id);
+  const pct = document.getElementById('rgp_'+id);
+  if (bar) { bar.style.width = g.progress+'%'; bar.style.background = progressColor(g.progress); }
+  if (pct) pct.textContent = g.progress+'%';
+}
+
+function runnerGoalDone(id) {
+  const g = data.goals.find(g => g.id === id);
+  if (!g) return;
+  g.status = 'done'; g.progress = 100; save();
+  showToast('Goal complete! 🎉'); renderRunner();
+}
+
+function setSev(sev) {
+  currentSeverity = sev;
+  ['high','medium','low'].forEach(s => {
+    const btn = document.getElementById('sb_'+s);
+    if (btn) btn.style.opacity = s === sev ? '1' : '0.4';
+  });
+}
+
+function addRunnerIssue() {
+  const text = document.getElementById('riText')?.value?.trim();
+  if (!text) return;
+  data.issues.push({ id:'i'+uid(), text, severity:currentSeverity, resolved:false });
+  save();
+  document.getElementById('riText').value = '';
+  showToast('Issue noted ⚠️');
+}
+
+function runnerResolve(id, btn) {
+  const i = data.issues.find(i => i.id === id);
+  if (i) { i.resolved=true; save(); btn.textContent='✅ Resolved'; btn.disabled=true; showToast('Issue resolved!'); }
+}
+
+function saveWins() {
+  runnerMeeting.wins = [];
+  runnerMeeting.attendees.forEach(id => {
+    const val = document.getElementById('win_'+id)?.value?.trim();
+    if (val) runnerMeeting.wins.push({ who:id, text:val });
+  });
+}
+
+function runnerNext() {
+  const stepId = STEPS[runnerStep].id;
+  if (stepId === 'wins') saveWins();
+  if (stepId === 'close') { runnerMeeting.notes = document.getElementById('runnerNotes')?.value || ''; }
+  runnerStep = Math.min(STEPS.length-1, runnerStep+1);
+  renderRunner();
+  document.getElementById('runnerContent').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function runnerBack() {
+  const stepId = STEPS[runnerStep].id;
+  if (stepId === 'wins') saveWins();
+  runnerStep = Math.max(0, runnerStep-1);
+  renderRunner();
+  document.getElementById('runnerContent').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function saveMeeting() {
+  runnerMeeting.notes = document.getElementById('runnerNotes')?.value || '';
+  data.meetings.push(runnerMeeting);
+  save();
+  showToast('Meeting saved! 🎉');
+  setTimeout(() => navigate('history'), 1600);
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+document.getElementById('headerDate').textContent = new Date().toLocaleDateString('en-US', {
+  weekday:'short', month:'short', day:'numeric'
+});
+renderDashboard();
+</script>
+</body>
+</html>
