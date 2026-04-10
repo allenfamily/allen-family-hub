@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Household Finances · Allen Family Hub</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy:  #1E3A5F;
+      --navy2: #2B5BA8;
+      --gold:  #F0B429;
+      --cream: #FDF8F2;
+      --green: #2C7A4B;
+      --red:   #C53030;
+      --muted: #718096;
+      --border:#E2E8F0;
+      --card:  #FFFFFF;
+      --radius:16px;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--cream);
+      color: #1A202C;
+      min-height: 100vh;
+      padding-bottom: 48px;
+    }
+
+    /* HEADER */
+    header {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy2) 100%);
+      color: white;
+      padding: 0 20px;
+      position: sticky; top: 0; z-index: 50;
+      box-shadow: 0 2px 12px rgba(30,58,95,0.3);
+    }
+    .header-inner {
+      max-width: 680px; margin: 0 auto;
+      height: 60px; display: flex;
+      align-items: center; justify-content: space-between;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .back-btn {
+      background: rgba(255,255,255,0.15); border: none;
+      color: white; border-radius: 8px;
+      padding: 6px 12px; font-size: 0.8rem;
+      font-weight: 700; cursor: pointer;
+      text-decoration: none; display: inline-flex;
+      align-items: center; gap: 5px;
+    }
+    .back-btn:hover { background: rgba(255,255,255,0.25); }
+    .header-title { font-size: 1rem; font-weight: 800; }
+    .header-sub { font-size: 0.63rem; opacity: 0.6; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 1px; }
+
+    /* HERO BANNER */
+    .hero {
+      background: linear-gradient(160deg, var(--navy) 0%, var(--navy2) 100%);
+      color: white; padding: 32px 20px 44px; text-align: center;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(240,180,41,0.2);
+      border: 1px solid rgba(240,180,41,0.4);
+      color: var(--gold); font-size: 0.7rem; font-weight: 800;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 4px 14px; border-radius: 20px; margin-bottom: 14px;
+    }
+    .hero h1 { font-size: 1.7rem; font-weight: 900; letter-spacing: -0.02em; }
+    .hero p { font-size: 0.85rem; opacity: 0.75; margin-top: 8px; }
+
+    /* SUMMARY CARDS */
+    .summary-wrap {
+      max-width: 680px; margin: -24px auto 0; padding: 0 16px;
+    }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .summary-card {
+      background: white; border-radius: var(--radius);
+      padding: 16px 12px; text-align: center;
+      box-shadow: 0 4px 16px rgba(30,58,95,0.1);
+    }
+    .summary-number {
+      font-size: 1.4rem; font-weight: 900;
+      color: var(--navy); line-height: 1;
+    }
+    .summary-number.gold { color: var(--gold); }
+    .summary-number.green { color: var(--green); }
+    .summary-label {
+      font-size: 0.6rem; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); margin-top: 5px;
+    }
+
+    /* CONTENT */
+    .content { max-width: 680px; margin: 0 auto; padding: 24px 16px 0; }
+
+    .section-label {
+      font-size: 0.65rem; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.1em;
+      color: var(--muted); margin-bottom: 12px;
+    }
+
+    /* NOTE CARD */
+    .note-card {
+      background: #EBF4FF; border-left: 4px solid var(--navy2);
+      border-radius: 12px; padding: 14px 16px;
+      margin-bottom: 20px; font-size: 0.83rem;
+      color: var(--navy); line-height: 1.6;
+    }
+    .note-card strong { display: block; margin-bottom: 4px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; }
+
+    /* BILL TABLE CARD */
+    .bills-card {
+      background: white; border-radius: var(--radius);
+      box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+      overflow: hidden; margin-bottom: 20px;
+    }
+    .bills-header {
+      background: var(--navy); color: white;
+      display: grid; grid-template-columns: 1fr auto auto;
+      gap: 8px; padding: 10px 16px;
+      font-size: 0.65rem; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.08em;
+    }
+    .bills-header .col-right { text-align: right; }
+
+    .bill-row {
+      display: grid; grid-template-columns: 1fr auto auto;
+      gap: 8px; padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      align-items: center; transition: background 0.15s;
+    }
+    .bill-row:last-child { border-bottom: none; }
+    .bill-row:hover { background: #F7FAFC; }
+
+    .bill-name { font-size: 0.88rem; font-weight: 600; }
+    .bill-category {
+      font-size: 0.65rem; font-weight: 700;
+      color: var(--muted); margin-top: 2px;
+    }
+    .bill-amount {
+      font-size: 0.95rem; font-weight: 800;
+      color: var(--navy); text-align: right; white-space: nowrap;
+    }
+    .bill-amount.approx { color: var(--muted); }
+    .bill-due {
+      font-size: 0.75rem; font-weight: 700;
+      text-align: right; white-space: nowrap;
+    }
+    .due-badge {
+      display: inline-block; padding: 3px 8px;
+      border-radius: 8px; font-size: 0.68rem; font-weight: 800;
+    }
+    .due-early  { background: #FED7D7; color: #C53030; }
+    .due-mid    { background: #FEFCBF; color: #744210; }
+    .due-late   { background: #C6F6D5; color: #276749; }
+    .due-annual { background: #E9D8FD; color: #553C9A; }
+    .due-monthly{ background: #E2E8F0; color: #4A5568; }
+
+    /* TOTAL ROW */
+    .total-row {
+      display: grid; grid-template-columns: 1fr auto auto;
+      gap: 8px; padding: 14px 16px;
+      background: var(--navy); color: white;
+      border-radius: 0 0 var(--radius) var(--radius);
+    }
+    .total-label { font-size: 0.85rem; font-weight: 800; }
+    .total-sub { font-size: 0.68rem; opacity: 0.65; margin-top: 2px; }
+    .total-amount { font-size: 1.1rem; font-weight: 900; text-align: right; color: var(--gold); white-space: nowrap; align-self: center; }
+    .total-spacer { width: 60px; }
+
+    /* BREAKDOWN */
+    .breakdown-card {
+      background: white; border-radius: var(--radius);
+      box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+      padding: 18px; margin-bottom: 20px;
+    }
+    .breakdown-title { font-size: 0.8rem; font-weight: 800; color: var(--navy); margin-bottom: 14px; }
+    .bar-row { margin-bottom: 12px; }
+    .bar-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+    .bar-name { font-size: 0.8rem; font-weight: 600; }
+    .bar-val { font-size: 0.78rem; font-weight: 800; color: var(--navy); }
+    .bar-track { height: 8px; background: #EDF2F7; border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+
+    /* CONTEXT CARDS */
+    .context-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+    .context-card {
+      background: white; border-radius: 14px;
+      padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      text-align: center;
+    }
+    .context-icon { font-size: 1.6rem; margin-bottom: 6px; }
+    .context-val { font-size: 1.2rem; font-weight: 900; color: var(--navy); }
+    .context-label { font-size: 0.68rem; color: var(--muted); font-weight: 600; margin-top: 3px; text-transform: uppercase; letter-spacing: 0.04em; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-left">
+      <a href="index.html" class="back-btn">← Hub</a>
+      <div>
+        <div class="header-title">💰 Household Finances</div>
+        <div class="header-sub">Allen Family · 2026</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="hero-badge">📊 Family Transparency</div>
+  <h1>What It Costs to Run Our Home</h1>
+  <p>Knowledge is power. Here's what keeping this family going looks like.</p>
+</div>
+
+<div class="summary-wrap">
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-number gold">$3,898</div>
+      <div class="summary-label">Per Month</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-number">$46,736</div>
+      <div class="summary-label">Per Year</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-number green">8</div>
+      <div class="summary-label">Active Bills</div>
+    </div>
+  </div>
+</div>
+
+<div class="content">
+
+  <div class="note-card">
+    <strong>💡 For the Big Kids</strong>
+    This is what it actually costs to keep the lights on, the water running, and food on the table every single month. Understanding this is part of becoming financially responsible adults.
+  </div>
+
+  <!-- BILLS TABLE -->
+  <div class="section-label">Monthly Household Bills</div>
+  <div class="bills-card">
+    <div class="bills-header">
+      <span>Bill</span>
+      <span class="col-right">Amount</span>
+      <span class="col-right">Due</span>
+    </div>
+
+    <div class="bill-row">
+      <div>
+        <div class="bill-name">Mortgage · Newrez</div>
+        <div class="bill-category">🏠 Housing</div>
+      </div>
+      <div class="bill-amount">$1,406</div>
+      <div class="bill-due"><span class="due-badge due-early">1st</span></div>
+    </div>
+
+    <div class="bill-row">
+      <div>
+        <div class="bill-name">Groceries &amp; Household</div>
+        <div class="bill-category">🛒 Food &amp; Essentials</div>
+      </div>
+      <div class="bill-amount approx">~$1,500</div>
+      <div class="bill-due"><span class="due-badge due-monthly">Monthly</span></div>
+    </div>
+
+    <div class="bill-row">
+      <div>
+        <div class="bill-name">Cell Phone · Verizon</div>
+        <div class="bill-category">📱 Utilities</div>
+      </div>
+      <div class="bill-amount">$325</div>
+      <div class="bill-due"><span class="due-badge due-late">20th</span></div>
+    </div>
+
+    <div class="bill-row">
+      <div>
+        <div class="bill-name">Gas &amp; Electric · BGE</div>
+        <div class="bill-category">💡 Utilities</div>
+      </div>
+      <div class="bill-amount approx">~$325</div>
+      <div class="bill-due"><span class="due-badge due-mid">10th</span></div>
+    </div>
+
+    <div class="bill-row">
+      <div>
+        <div class="bill-name">Internet · Xfinity</div>
+        <div class="bill-category">🌐 Utilities</div>
+      </div>
+      <div class="bill-amount">$155</div>
+      <div class="bill-due"><span class="due-badge due-mid">16th</span></div>
+    </div>
+
+    <div class="bill-row">
+      <div>
+        <div class="bill-name">Water · Baltimore</div>
+        <div class="bill-category">🚿 Utilities</div>
+      </div>
+      <div class="bill-amount approx">~$150</div>
+      <div class="bill-due"><span class="due-badge due-mid">14th</span></div>
+    </div>
+
+    <div class="bill-row">
+      <div>
+        <div class="bill-name">Netflix</div>
+        <div class="bill-category">📺 Streaming</div>
+      </div>
+      <div class="bill-amount">$25</div>
+      <div class="bill-due"><span class="due-badge due-early">5th</span></div>
+    </div>
+
+    <div class="bill-row">
+      <div>
+        <div class="bill-name">Amazon Prime</div>
+        <div class="bill-category">📦 Streaming+</div>
+      </div>
+      <div class="bill-amount">$140</div>
+      <div class="bill-due"><span class="due-badge due-annual">June · Annual</span></div>
+    </div>
+
+    <div class="total-row">
+      <div>
+        <div class="total-label">Monthly Total</div>
+        <div class="total-sub">Includes ~$12/mo for Prime</div>
+      </div>
+      <div class="total-spacer"></div>
+      <div class="total-amount">~$3,898</div>
+    </div>
+  </div>
+
+  <!-- BREAKDOWN BAR CHART -->
+  <div class="breakdown-card">
+    <div class="breakdown-title">📊 Where Does the Money Go?</div>
+
+    <div class="bar-row">
+      <div class="bar-top">
+        <span class="bar-name">🏠 Housing (Mortgage)</span>
+        <span class="bar-val">$1,406 · 36%</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:36%; background:#1E3A5F;"></div></div>
+    </div>
+
+    <div class="bar-row">
+      <div class="bar-top">
+        <span class="bar-name">🛒 Groceries &amp; Household</span>
+        <span class="bar-val">~$1,500 · 38%</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:38%; background:#F0B429;"></div></div>
+    </div>
+
+    <div class="bar-row">
+      <div class="bar-top">
+        <span class="bar-name">💡 Utilities (Gas, Water, Internet)</span>
+        <span class="bar-val">~$630 · 16%</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:16%; background:#2B5BA8;"></div></div>
+    </div>
+
+    <div class="bar-row">
+      <div class="bar-top">
+        <span class="bar-name">📱 Cell Phone</span>
+        <span class="bar-val">$325 · 8%</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:8%; background:#2C7A4B;"></div></div>
+    </div>
+
+    <div class="bar-row">
+      <div class="bar-top">
+        <span class="bar-name">📺 Streaming</span>
+        <span class="bar-val">~$37 · 1%</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:1%; background:#9F7AEA;"></div></div>
+    </div>
+  </div>
+
+  <!-- CONTEXT CARDS -->
+  <div class="section-label">Put It In Perspective</div>
+  <div class="context-grid">
+    <div class="context-card">
+      <div class="context-icon">📅</div>
+      <div class="context-val">$130</div>
+      <div class="context-label">Per Day</div>
+    </div>
+    <div class="context-card">
+      <div class="context-icon">⏰</div>
+      <div class="context-val">$5.40</div>
+      <div class="context-label">Per Hour</div>
+    </div>
+    <div class="context-card">
+      <div class="context-icon">👤</div>
+      <div class="context-val">$557</div>
+      <div class="context-label">Per Person / Month</div>
+    </div>
+    <div class="context-card">
+      <div class="context-icon">🗓️</div>
+      <div class="context-val">$46,736</div>
+      <div class="context-label">Per Year</div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
